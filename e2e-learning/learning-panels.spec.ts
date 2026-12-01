@@ -22,7 +22,7 @@ test("a student sees Pip's beliefs and misconceptions change, then reviews the s
   await expect(page).toHaveURL(/\/teach\/session_/);
   const log = page.getByRole("log");
   await expect(log.locator("[data-role=learner]").first()).toContainText("Fake Pip reply");
-  await expect(page.getByTestId("data-line")).toContainText("your messages in this session go to Groq");
+  await expect(page.getByTestId("data-line")).toContainText("your messages in this session go to Anthropic");
 
   const beliefs = visible(page, "pip-beliefs");
   const tracker = visible(page, "misconception-tracker");

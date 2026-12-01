@@ -4,6 +4,8 @@
 **Scope:** `main` at `517b7e0` (after #50, "Encrypt teaching sessions at rest"), plus the open AI learner PR **#42** at `71bf99a`, reviewed before it merges.
 **Written by:** Claude Code (an AI assistant), at Anahi's request, for Checkpoint 2. Reviewed by the team in the PR that added this file.
 
+> **Note (2026-11-30):** Pip has since moved from Groq to Anthropic's API (Claude Haiku 5.5, `src/lib/learner/teachable/claude.ts`), with an estimated-spend cap (`LLM_MAX_SPEND_USD`). The findings below describe the code as audited on 2026-11-19; see the notes under findings 2 and 7.
+
 Findings marked **[#42]** are in **unmerged code** on #42's branch (`learner/teachable-pip`). Their file and line references are to that branch. All other references are to `main`.
 
 ## Summary
@@ -47,6 +49,7 @@ Severity is judged for this app: a student-facing teaching tool with open signup
   - Document the limits in COST-CONTROLS.md.
 - **Fix:** a per-user turn limit of 8 a minute, 60 an hour and 150 a day (`ai_turn` in `src/lib/rateLimit.ts`), counted in Postgres with the same limiter as finding 6. It's checked before the session is loaded, so a refused turn saves nothing and calls no model, and it answers a friendly 429 with `Retry-After`. There's no separate per-session cap; the daily cap bounds a session too.
 - **Tracked in:** #55.
+- **Note (2026-11-30):** on Anthropic there is no shared free daily quota; the risk is now spend. `claude.ts` stops calling once estimated spend passes `LLM_MAX_SPEND_USD`, but on Vercel that total is per instance (the ledger file doesn't persist), so the Claude Console spend limit is the real cap. A per-user limit is still not in place.
 
 ### 3. No security headers (Medium)
 
@@ -87,6 +90,7 @@ Severity is judged for this app: a student-facing teaching tool with open signup
 - **Why it matters:** student messages may include personal details, and they go to a third party. The notice should match Groq's actual retention and training terms. This audit didn't check those terms.
 - **Suggested fix:** check how long Groq keeps API data, whether it trains on it, whether zero-retention can be turned on, and where data is processed. Then update `/ai-data`, `AI-CONSENT.md` and this file, with a link to Groq's policy and the date checked.
 - **Tracked in:** #59.
+- **Note (2026-11-30):** student messages now go to Anthropic's API, not Groq. Anthropic's terms were checked on 2026-11-30 and `/ai-data`, `src/lib/aiData.ts` and `AI-CONSENT.md` now describe them with links: no training on API inputs or outputs ([commercial terms](https://www.anthropic.com/legal/commercial-terms)), deletion within 30 days with longer retention only for flagged content or legal requirements ([retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)), and inference in any region unless US-only is requested ([data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)). Zero Data Retention is not enabled.
 
 ### 8. Production deploy of encryption not verified (Low)
 

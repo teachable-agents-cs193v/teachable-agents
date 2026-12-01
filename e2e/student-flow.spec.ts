@@ -109,20 +109,20 @@ test("the start screen says where your words go, every time, with one way to sta
   await page.goto("/learner/derivatives");
   const card = page.getByTestId("ai-notice");
   await expect(card.getByRole("heading", { name: "Where your words go" })).toBeVisible();
-  // The card is open: what's sent, what isn't, what Groq does, what we keep.
-  await expect(card.getByText("Sent to Groq", { exact: true })).toBeVisible();
+  // The card is open: what's sent, what isn't, what Anthropic does, what we keep.
+  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeVisible();
   await expect(card.getByText(/name, email and account aren.t sent/)).toBeVisible();
-  await expect(card.getByText(/up to 30 days/)).toBeVisible();
+  await expect(card.getByText(/within 30 days/)).toBeVisible();
   await expect(card.getByText(/delete it from My sessions/)).toBeVisible();
   await expect(card.getByRole("button")).toHaveCount(1);
   await expect(card.getByRole("button", { name: "Start teaching Pip" })).toBeVisible();
   await expect(card).not.toContainText(/offline|demo/i);
 
-  // Full details: the complete explanation, with Groq's own pages.
+  // Full details: the complete explanation, with Anthropic's own pages.
   await card.getByRole("link", { name: "Full details" }).click();
   await expect(page).toHaveURL(/\/ai-data$/);
   await expect(page.getByRole("heading", { name: "What we never send" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Groq Services Agreement/ })).toHaveAttribute("href", "https://console.groq.com/docs/legal/services-agreement");
+  await expect(page.getByRole("link", { name: /Anthropic Commercial Terms of Service/ })).toHaveAttribute("href", "https://www.anthropic.com/legal/commercial-terms");
   await expect(page.getByRole("main")).not.toContainText(/offline|your choice/i);
 
   // After a session, the next start shows the whole notice again (nothing is remembered).
@@ -130,12 +130,12 @@ test("the start screen says where your words go, every time, with one way to sta
   await card.getByRole("button", { name: "Start teaching Pip" }).click();
   await expect(page).toHaveURL(/\/teach\/session_/);
   await page.goto("/learner/derivatives");
-  await expect(card.getByText("Sent to Groq", { exact: true })).toBeVisible();
+  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeVisible();
   await expect(card.getByRole("link", { name: "Full details" })).toBeVisible();
   // It can be folded down to its one line, which still says where messages go.
   await card.getByText(/What.s sent, and what isn.t/).click();
-  await expect(card.getByText("Sent to Groq", { exact: true })).toBeHidden();
-  await expect(card).toContainText("your messages in this session go to Groq");
+  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeHidden();
+  await expect(card).toContainText("your messages in this session go to Anthropic");
 });
 
 test("the sessions dashboard shows an empty state for new students", async ({ page }) => {
