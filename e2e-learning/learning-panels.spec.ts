@@ -78,9 +78,9 @@ test("a student sees Pip's beliefs and misconceptions change, then reviews the s
 
   const review = page.getByTestId("learning-review");
   await expect(review).toBeVisible();
-  await expect(review).toContainText("1 of 3");
+  await expect(review).toContainText("1 of 4");
   await expect(review.locator("[data-outcome=corrected]")).toContainText("The derivative of a product is the product of the derivatives");
-  await expect(review.locator("[data-outcome=still_held]")).toHaveCount(2);
+  await expect(review.locator("[data-outcome=still_held]")).toHaveCount(3);
   await expect(review.locator("[data-correctness=correct]")).toHaveCount(2);
   await review.getByText("Message by message").click();
   await expect(review).toContainText("Pip changed its mind");

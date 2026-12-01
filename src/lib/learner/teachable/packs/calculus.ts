@@ -1,8 +1,9 @@
 import type { TopicPack } from "../types";
 
 /**
- * Hidden answer key for "Derivatives" (Calc 1). The three starting misconceptions are classic,
- * documented ones: (fg)' = f'g' and the chain rule without the inner derivative (Orton, 1983,
+ * Hidden answer key for "Derivatives" (Calc 1). The starting misconceptions are classic,
+ * documented ones: the derivative as the slope between two points, i.e. average rather than
+ * instantaneous rate of change (Orton, 1983; Zandieh, 2000), (fg)' = f'g' and the chain rule without the inner derivative (Orton, 1983,
  * "Students' understanding of differentiation"; Clark et al., 1997, on the chain rule), and e^x
  * treated as a power function. The assessor treats this pack as ground truth, so any change to it
  * needs checking by someone who knows the subject.
@@ -90,6 +91,17 @@ export const calculusPack: TopicPack = {
         "The power rule is for x raised to a fixed number. In e^x the variable is in the exponent, and its derivative is e^x itself.",
       correctionMustAddress:
         "That the power rule needs x in the base with a constant exponent, and that (e^x)' = e^x.",
+    },
+    {
+      id: "slope-between-two-points",
+      label: "A derivative is the slope between two points",
+      conceptId: "derivative-meaning",
+      pipBelief:
+        "I think a derivative is just the slope between two points on the graph: pick two points, then rise over run, like for a line.",
+      whyWrong:
+        "That is the average rate of change over an interval. The derivative is the slope at a single point, the tangent line's slope, which is what those two-point slopes approach as the points get closer.",
+      correctionMustAddress:
+        "That the derivative is the slope or rate of change at one single point (the tangent line), not between two separate points, ideally with why the answer changes depending on which two points you pick on a curve.",
     },
   ],
 };

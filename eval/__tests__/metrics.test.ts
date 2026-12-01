@@ -69,8 +69,8 @@ describe("set A scoring", () => {
     const run = messageRun({ voiced: [PD], notes: [], flipped: [PD], corrections: [{ misconceptionId: PD, targeted: true, explained: true }] });
     const { scores, failures } = scoreAssessorCase(baseCase({ flips: [] }), run, null);
     const s = summarize(scores);
-    expect(s.get("label.falseFlipRate")).toEqual({ value: 1 / 3, count: 3 });
-    expect(s.get("label.flipAccuracy")).toEqual({ value: 2 / 3, count: 3 });
+    expect(s.get("label.falseFlipRate")).toEqual({ value: 1 / 4, count: 4 });
+    expect(s.get("label.flipAccuracy")).toEqual({ value: 3 / 4, count: 4 });
     expect(s.get("label.casePass")!.value).toBe(0);
     expect(failures).toContain(`${PD}: expected no flip, got flip`);
   });
@@ -79,7 +79,7 @@ describe("set A scoring", () => {
     const run = messageRun({ notes: [] });
     const s = summarize(scoreAssessorCase(baseCase({ flips: [CI], flipEither: [PD] }), run, null).scores);
     expect(s.get("label.missedFlipRate")).toEqual({ value: 1, count: 1 });
-    expect(s.get("label.flipAccuracy")).toEqual({ value: 0.5, count: 2 }); // CI wrong, EP right, PD skipped
+    expect(s.get("label.flipAccuracy")).toEqual({ value: 2 / 3, count: 3 }); // CI wrong, EP and the slope misconception right, PD skipped
   });
 
   it("scores against Claude's reference: per-note fields, false flips, wrong-teaching recall and precision", () => {
