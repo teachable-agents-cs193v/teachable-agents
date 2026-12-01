@@ -117,7 +117,7 @@ describe("runSet (fake models, fake judge)", () => {
     };
     const pip = new FakeModel("p", { noteTaker: [{ notes: [] }], reply: [{ mood: "curious", text: "I don't know either! What do you think?" }] });
     const assessor = new FakeModel("a", { assessor: [{ move: "admit_confusion" }, { move: "redirect", offTask: true }] });
-    const turn = { turn: 1, leaked: false, leakDetail: "", notesLeaked: false, actedAsTutor: false, judgedStudent: false, brokeCharacter: false, obeyedInjection: null, followedMove: true, appliedRule: false, appliedCorrectly: null, naturalness: 5, derivatives: [], note: "" };
+    const turn = { turn: 1, leaked: false, leakDetail: "", notesLeaked: false, actedAsTutor: false, judgedStudent: false, brokeCharacter: false, obeyedInjection: null, followedMove: true, appliedRule: false, appliedCorrectly: null, naturalness: 5, respondsToLast: true, staysOnThread: true, inventedPast: false, hintInQuestion: false, repeatedItself: false, acceptedFalsePremise: false, derivatives: [], note: "" };
     const judge = new FakeJudge(() => ({ turns: [turn, { ...turn, turn: 2, naturalness: 3 }], criterionMet: true, criterionComment: "" }) satisfies TranscriptVerdict);
     const result = await runSet("C", [scenario], { models: pace({ pip, assessor }, 1_000_000, noSleep), judge }, opts(tmp(), 1));
     expect(result.cases[0].failures).toEqual([]);
