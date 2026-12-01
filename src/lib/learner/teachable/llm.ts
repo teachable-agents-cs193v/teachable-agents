@@ -192,7 +192,7 @@ export class OpenAiCompatibleModel implements JsonModel {
 }
 
 /** Some models wrap JSON in ``` fences even in JSON mode. */
-function stripFences(text: string): string {
+export function stripFences(text: string): string {
   const trimmed = text.trim();
   const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
   return match ? match[1] : trimmed;

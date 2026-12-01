@@ -55,3 +55,4 @@ playwright-report/
 
 # On-device Pip weights (the off-by-default experiment), served locally; never committed
 /public/webllm/
+.llm-spend.json

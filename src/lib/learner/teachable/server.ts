@@ -3,7 +3,8 @@ import type { LearnerReply, TeachingSession } from "../../types";
 import { ScriptedLearnerAdapter } from "../scriptedLearner";
 import { getTopic } from "../../topics";
 import { aiAllowed } from "../../aiData";
-import { llmConfigFromEnv, OpenAiCompatibleModel } from "./llm";
+import { llmConfigFromEnv, OpenAiCompatibleModel, type JsonModel, type ModelRole } from "./llm";
+import { ClaudeModel, isClaudeModel } from "./claude";
 import { getTopicPack } from "./packs";
 import { initialState, prepareDeviceTurn, runOpening, runTurn, type Models, type TeachableState } from "./pipeline";
 import type { Assessment } from "./types";
@@ -29,9 +30,17 @@ export class TurnConflictError extends Error {
  * LLM_MODEL_ASSESSOR / LLM_MODEL_PIP pick a model per role; both default to LLM_MODEL.
  */
 export function modelsFromEnv(): Models | null {
-  const assessor = llmConfigFromEnv(process.env, "assessor");
-  const pip = llmConfigFromEnv(process.env, "pip");
-  return assessor && pip ? { assessor: new OpenAiCompatibleModel(assessor), pip: new OpenAiCompatibleModel(pip) } : null;
+  const assessor = modelForRole("assessor");
+  const pip = modelForRole("pip");
+  return assessor && pip ? { assessor, pip } : null;
+}
+
+/** A model name starting with "claude-" runs on Claude (ANTHROPIC_API_KEY); anything else on the OpenAI-compatible LLM_* provider. */
+function modelForRole(role: ModelRole): JsonModel | null {
+  const name = (role === "assessor" ? process.env.LLM_MODEL_ASSESSOR : process.env.LLM_MODEL_PIP)?.trim() || process.env.LLM_MODEL?.trim();
+  if (name && isClaudeModel(name)) return process.env.ANTHROPIC_API_KEY ? new ClaudeModel({ model: name }) : null;
+  const config = llmConfigFromEnv(process.env, role);
+  return config ? new OpenAiCompatibleModel(config) : null;
 }
 
 /**
