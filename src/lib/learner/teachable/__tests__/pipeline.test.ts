@@ -160,6 +160,6 @@ describe("buildAssessment", () => {
       { pipStatement: "ungraded", conceptId: null, correctness: "unclear", explained: false },
     ]);
     expect(a.revisedBeliefIds).toEqual(["t0-1"]);
-    expect(Object.keys(a).sort()).toEqual(["claims", "corrections", "moveTarget", "move", "nowExplainedBeliefIds", "offTask", "readyToWrapUp", "revisedBeliefIds"].sort());
+    expect(Object.keys(a).sort()).toEqual(["claims", "corrections", "moveTarget", "move", "nowExplainedBeliefIds", "offTask", "readyToWrapUp", "revisedBeliefIds", "studentDoesNotKnow"].sort());
   });
 });

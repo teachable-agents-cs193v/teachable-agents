@@ -100,6 +100,8 @@ export const MOVES = [
   "summarize_back",
   "push_back",
   "admit_confusion",
+  "ask_to_learn",
+  "both_stuck",
   "redirect",
   "wrap_up",
 ] as const;
@@ -154,6 +156,8 @@ export interface AssessorVerdict {
   move: Move;
   moveTarget: string | null;
   readyToWrapUp: boolean;
+  /** The student said they don't know or remember, and taught nothing. Pip then says it doesn't either. */
+  studentDoesNotKnow?: boolean;
 }
 
 /** One thing the student claimed in their latest message: a note, with the assessor's grade. */
@@ -186,6 +190,8 @@ export interface Assessment {
   moveTarget: string | null;
   /** The assessor thinks the student has covered the goal well enough to wrap up. */
   readyToWrapUp: boolean;
+  /** The student said they don't know or remember, and taught nothing (the assessor's judgment). */
+  studentDoesNotKnow?: boolean;
 }
 
 /* ---------------------------- Learning history --------------------------- */

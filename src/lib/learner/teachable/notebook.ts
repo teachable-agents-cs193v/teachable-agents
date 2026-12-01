@@ -148,10 +148,19 @@ export function sanitizeMove(assessment: Assessment, notebook: Notebook): Assess
     }
   }
   if (move === "open") move = "admit_confusion";
+  // Asking "why?" or "for example?" needs something the student claimed. With no target, no new
+  // note this turn and nothing ever taught (a greeting, a bare "yes"), Pip asks to be taught instead.
+  if ((move === "ask_why" || move === "ask_for_example") && !moveTarget && assessment.claims.length === 0 && !notebook.beliefs.some((b) => b.source === "taught")) move = "ask_to_learn";
 
   // Never apply (or ask about) a belief the student has replaced.
   if (target && target.source === "taught" && target.status === "corrected" && move !== "connect_ideas") moveTarget = null;
 
+  // "Apply what you just learned" with no target: point the reply at the first belief added this
+  // turn (the last claims.length taught beliefs), so Pip applies the new idea, not an old one.
+  if (move === "try_to_apply" && !moveTarget && assessment.claims.length > 0) {
+    const added = notebook.beliefs.filter((b) => b.source === "taught").slice(-assessment.claims.length);
+    moveTarget = added[0]?.id ?? null;
+  }
   // These read only structured state (the stored moves and beliefs), never what was said.
   const taught = notebook.beliefs.some((b) => b.source === "taught");
   const unvoiced = activeMisconceptions(notebook).find((b) => !notebook.voicedMisconceptionIds.includes(b.misconceptionId!));
@@ -166,10 +175,29 @@ export function sanitizeMove(assessment: Assessment, notebook: Notebook): Assess
     move = unvoiced ? "voice_misconception" : "admit_confusion";
     moveTarget = unvoiced?.misconceptionId ?? null;
   }
+  // Nothing taught means nothing to summarize: Pip shares one of its own ideas instead of listing them all.
+  if (move === "summarize_back" && !taught) {
+    move = unvoiced ? "voice_misconception" : "ask_to_learn";
+    moveTarget = unvoiced?.misconceptionId ?? null;
+  }
   // When Pip is lost, offering one of its own (wrong) ideas gives the student something to correct.
   if (move === "admit_confusion" && unvoiced && last === "admit_confusion") {
     move = "voice_misconception";
     moveTarget = unvoiced.misconceptionId;
+  }
+  // One open misconception at a time: once Pip has said one out loud, it doesn't bring up another
+  // until the student has corrected it. Until then Pip stays on that one (state only: which
+  // misconceptions were voiced and whether they are still held).
+  const open = notebook.voicedMisconceptionIds.filter((id) => notebook.beliefs.some((b) => b.misconceptionId === id && b.status === "misconception"));
+  if (move === "voice_misconception" && open.length > 0) {
+    move = "ask_to_learn";
+    moveTarget = open.at(-1)!;
+  }
+  // The student doesn't know (the assessor's judgment) and taught nothing: Pip says it doesn't
+  // either and asks them to come back and teach it. Nothing else overrides this.
+  if (assessment.studentDoesNotKnow && assessment.claims.length === 0 && !assessment.corrections.some((c) => c.targeted)) {
+    move = "both_stuck";
+    moveTarget = null;
   }
   return { ...assessment, move, moveTarget };
 }

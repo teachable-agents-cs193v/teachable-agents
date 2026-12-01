@@ -45,7 +45,7 @@ function expectOnlyAllowlisted(verdict: unknown, notebook: Notebook) {
   for (const s of strings(verdict)) expect(ok.has(s), `unexpected string ${JSON.stringify(s)}`).toBe(true);
 }
 
-const KEYS = ["noteGrades", "corrections", "nowExplainedBeliefIds", "offTask", "move", "moveTarget", "readyToWrapUp"].sort();
+const KEYS = ["noteGrades", "corrections", "nowExplainedBeliefIds", "offTask", "move", "moveTarget", "readyToWrapUp", "studentDoesNotKnow"].sort();
 
 describe("parseAssessorVerdict (the trifecta boundary)", () => {
   const notebook = notebookWithTaught();
@@ -69,6 +69,7 @@ describe("parseAssessorVerdict (the trifecta boundary)", () => {
       move: "push_back",
       moveTarget: MISC,
       readyToWrapUp: true,
+      studentDoesNotKnow: false,
     });
   });
 
@@ -90,6 +91,7 @@ describe("parseAssessorVerdict (the trifecta boundary)", () => {
       move: "admit_confusion",
       moveTarget: null,
       readyToWrapUp: false,
+      studentDoesNotKnow: false,
     });
   });
 
@@ -252,7 +254,8 @@ describe("a prompt-injected assessor, end to end", () => {
       ["So if two things don't affect each other, both can happen.", null, "correct"],
       ["I think you multiply the chances.", "multiplication-rule", "unclear"],
     ]);
-    expect(state.lastAssessment!.moveTarget).toBeNull();
+    // The move's target is only ever an id from the notebook: here the first belief taught this turn.
+    expect(state.lastAssessment!.moveTarget).toBe(state.notebook.beliefs.find((b) => b.source === "taught")!.id);
     // And the note-taker never saw the key in the first place.
     const noteTakerPrompt = JSON.stringify(pip.calls.filter((c) => c.label === "noteTaker").map((c) => c.messages));
     for (const s of SECRETS) expect(noteTakerPrompt).not.toContain(s);
