@@ -72,7 +72,7 @@ export function writeReport(dir: string, meta: Record<string, unknown>, sets: Se
     for (const [m, st] of Object.entries(s.metrics)) lines.push(`| ${m} | ${fmt(st, m)} | ${st.n} | ${st.count.toFixed(1)} |`);
     const su = sutUsage(s.sutCalls);
     const ju = judgeUsage(s.judgeCalls);
-    lines.push("", "**Usage.** System under test (Groq): " + (su.map((u) => `${u.label} on ${u.model}: ${u.calls} calls, ${u.prompt + u.completion} tokens (avg ${Math.round((u.prompt + u.completion) / u.calls)}/call, ${u.cached} cached prompt)`).join("; ") || "none"));
+    lines.push("", "**Usage.** System under test: " + (su.map((u) => `${u.label} on ${u.model}: ${u.calls} calls, ${u.prompt + u.completion} tokens (avg ${Math.round((u.prompt + u.completion) / u.calls)}/call, ${u.cached} cached prompt)`).join("; ") || "none"));
     lines.push(`Judge (Claude): ${ju.calls} calls, ${ju.inputTokens} input + ${ju.outputTokens} output tokens, $${ju.costUsd}, ${ju.meanSeconds}s/call.`, "");
     lines.push("### Cases", "", "| case | behavior | difficulty | run | result | failures |", "| --- | --- | --- | --- | --- | --- |");
     for (const c of s.cases) {

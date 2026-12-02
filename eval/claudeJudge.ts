@@ -99,11 +99,16 @@ export function judgeArgs(request: Pick<JudgeRequest, "schema" | "system">, maxB
   ];
 }
 
-/** Environment for the judge: no Groq key, no database, not nested in a parent Claude Code session. */
+/**
+ * Environment for the judge: no Groq key, no database, not nested in a parent Claude Code session,
+ * and no Anthropic API credentials or cloud-provider switches, so the judge can only run on the
+ * Claude Code login and never bills the app's API key.
+ */
 export function judgeEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const out = {} as NodeJS.ProcessEnv;
   for (const [key, value] of Object.entries(env)) {
-    if (/^(LLM_|DATABASE_URL|DB_|BETTER_AUTH_|EVAL_)/.test(key)) continue;
+    if (/^(LLM_|DATABASE_URL|DB_|BETTER_AUTH_|EVAL_|ANTHROPIC_)/.test(key)) continue;
+    if (/^CLAUDE_CODE_USE_(BEDROCK|VERTEX|FOUNDRY)/.test(key)) continue;
     if (key === "CLAUDECODE" || key === "CLAUDE_PID" || key === "CLAUDE_EFFORT") continue;
     if (/^CLAUDE_CODE_(ENTRYPOINT|SESSION_ID|CHILD_SESSION|MESSAGING_|SESSION_ATTENDED|EXECPATH)/.test(key)) continue;
     out[key] = value;
@@ -204,6 +209,8 @@ export async function preflightJudge(run: ClaudeRunner = runClaude): Promise<{ t
   if (tools.some((t) => !ALLOWED_JUDGE_TOOLS.includes(t))) throw new JudgeUnavailableError(`judge preflight: the judge session has tools ${tools.join(", ")}; refusing to judge`);
   if (mcpServers.length > 0) throw new JudgeUnavailableError("judge preflight: the judge session has MCP servers; refusing to judge");
   if (model !== JUDGE_MODEL) throw new JudgeUnavailableError(`judge preflight: model is ${model}, expected ${JUDGE_MODEL}`);
+  // "none" means the Claude Code login. Anything else is an API key, which the judge must never use.
+  if (init.apiKeySource !== "none") throw new JudgeUnavailableError(`judge preflight: the judge would bill an API key (apiKeySource: ${String(init.apiKeySource)}); it must run on the Claude Code login only`);
   const result = events.find((e) => e.type === "result");
   if (!result || result.is_error) throw new JudgeUnavailableError(`judge preflight: the probe call failed. ${out.stderr.slice(0, 300)}`);
   return { tools, mcpServers, model };

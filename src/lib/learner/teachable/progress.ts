@@ -171,7 +171,9 @@ export function buildReview(state: TeachableState, pack: TopicPack): LearningRev
   const { notebook, history } = state;
   const conceptLabel = (id: string | null) => (id ? (pack.concepts.find((c) => c.id === id)?.label ?? null) : null);
 
-  const misconceptions: ReviewMisconception[] = pack.misconceptions.map((m) => {
+  // Only misconceptions this session's notebook has: a pack can gain one after a session started,
+  // and that session never held it, so it mustn't show up as "still held".
+  const misconceptions: ReviewMisconception[] = pack.misconceptions.filter((m) => notebook.beliefs.some((b) => b.misconceptionId === m.id)).map((m) => {
     const belief = notebook.beliefs.find((b) => b.misconceptionId === m.id);
     const turns = belief ? misconceptionTurns(belief, history) : { voicedAtTurn: null, correctedAtTurn: null, turnsBetween: null };
     return {

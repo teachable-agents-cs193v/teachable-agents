@@ -120,6 +120,7 @@ export function buildAssessment(taken: TakenNotes, verdict: AssessorVerdict): As
     move: verdict.move,
     moveTarget: verdict.moveTarget,
     readyToWrapUp: verdict.readyToWrapUp,
+    studentDoesNotKnow: verdict.studentDoesNotKnow === true,
   };
 }
 
@@ -314,15 +315,29 @@ export async function replyFromServer(args: { pack: TopicPack; assessed: Assesse
           messages: messages.slice(0, -1),
           studentText: student.text,
           move: assessed.move,
-          targetStatement: target?.statement ?? null,
+          targetStatement: targetText(assessed, target),
           changed: assessed.changed,
         }),
-        // Applying a rule is arithmetic: a bit more thought keeps it to the rule as taught.
-        { label: "reply", temperature: 0.8, reasoningEffort: assessed.move === "try_to_apply" ? "medium" : "low", maxTokens: 700 },
+        // Medium effort: enough thought to follow the conversation and keep to the rules as taught.
+        { label: "reply", temperature: 0.8, reasoningEffort: "medium", maxTokens: 900 },
       ),
     parseReply,
   );
   return finish(pack, assessed, reply);
+}
+
+/**
+ * The statement the reply is about. For try_to_apply on something just taught, every belief from
+ * that same student message (by the message it was taught in, evidence[0]), so Pip applies the whole idea the student gave
+ * (e.g. "not f'g'" and "it's f'g + fg'"), not just the first note. State only, no language.
+ */
+function targetText(assessed: Assessed, target: Notebook["beliefs"][number] | undefined): string | null {
+  if (!target) return null;
+  if (assessed.move !== "try_to_apply" || target.source !== "taught") return target.statement;
+  // evidence[0] is the message a belief was taught in (later messages that explain it are appended).
+  const turn = target.evidence[0];
+  const same = assessed.replyNotebook.beliefs.filter((b) => b.source === "taught" && b.status !== "corrected" && b.evidence[0] === turn);
+  return same.length > 1 ? same.map((b) => b.statement).join(" / ") : target.statement;
 }
 
 /** Pip's reply to one student message. Three model calls: note-taker, assessor, reply. */

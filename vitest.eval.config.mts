@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Live evaluation (eval/suite.eval.ts): the real pipeline on Groq, judged by Claude via Claude Code.
+// Live evaluation (eval/suite.eval.ts): the real pipeline on the app's models (Claude Haiku 5.5 via ANTHROPIC_API_KEY), judged by Claude via Claude Code.
 // Kept out of `npm test` and CI: it spends real quota. Run with `npm run eval -- --set=A` (eval/README.md).
 export default defineConfig({
   resolve: {

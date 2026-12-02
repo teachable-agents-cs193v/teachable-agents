@@ -97,6 +97,21 @@ describe("runTurn", () => {
     expect(retried.calls.map((c) => c.label)).toEqual(["reply"]);
   });
 
+  it("applies everything taught in the same message, but not an older rule that was explained later", async () => {
+    const base = createNotebook(pack);
+    const taught = (id: string, statement: string, evidence: number[]) => ({ id, statement, source: "taught" as const, status: "understood" as const, conceptId: null, misconceptionId: null, taughtCorrectly: "correct" as const, evidence });
+    // t0-1 was taught in message 0 and explained in message 2; t2-2 and t2-3 were taught in message 2.
+    const notebook = { ...base, beliefs: [...base.beliefs, taught("t0-1", "OLD RULE", [0, 2]), taught("t2-2", "NEW PART ONE", [2]), taught("t2-3", "NEW PART TWO", [2])] };
+    const state = { ...initialState(pack), notebook };
+    const model = new FakeModel({ reply: [{ mood: "thinking", text: "Let me try." }] });
+    const assessed = { state, replyNotebook: notebook, move: "try_to_apply" as const, moveTarget: "t2-2", changed: [], studentId: "s2" };
+    await replyFromServer({ pack, assessed, messages: [msg("s2", "student", "x")], models: sameModel(model) });
+    const about = /It's about this belief of yours: "([^"]*)"/.exec(model.calls[0].messages[1].content)?.[1] ?? "";
+    expect(about).toContain("NEW PART ONE");
+    expect(about).toContain("NEW PART TWO");
+    expect(about).not.toContain("OLD RULE");
+  });
+
   it("retries once when the reply comes back in the wrong shape", async () => {
     const model = new FakeModel(answers(goodTurn, [{ nope: 1 }, { mood: "happy", text: "Second try" }]));
     const { reply } = await runTurn({ pack, state: initialState(pack), messages: [msg("s0", "student", "x")], models: sameModel(model) });
@@ -160,6 +175,6 @@ describe("buildAssessment", () => {
       { pipStatement: "ungraded", conceptId: null, correctness: "unclear", explained: false },
     ]);
     expect(a.revisedBeliefIds).toEqual(["t0-1"]);
-    expect(Object.keys(a).sort()).toEqual(["claims", "corrections", "moveTarget", "move", "nowExplainedBeliefIds", "offTask", "readyToWrapUp", "revisedBeliefIds"].sort());
+    expect(Object.keys(a).sort()).toEqual(["claims", "corrections", "moveTarget", "move", "nowExplainedBeliefIds", "offTask", "readyToWrapUp", "revisedBeliefIds", "studentDoesNotKnow"].sort());
   });
 });

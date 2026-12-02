@@ -98,5 +98,6 @@ export function parseAssessorVerdict(raw: unknown, ctx: { pack: TopicPack; noteb
     move: allowed<Move>(r.move, MOVES) ?? "admit_confusion",
     moveTarget: allowed(r.moveTarget, allow.moveTargets),
     readyToWrapUp: r.readyToWrapUp === true,
+    studentDoesNotKnow: r.studentDoesNotKnow === true,
   };
 }

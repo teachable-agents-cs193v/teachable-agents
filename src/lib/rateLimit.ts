@@ -37,8 +37,8 @@ export const RATE_LIMITS = {
   /**
    * POST /api/sessions/[id]/turn: one message to Pip, which is up to three model calls
    * (note-taker, assessor, reply). The per-minute limit is faster than anyone types; the
-   * hourly and daily caps stop one account or a script from using up the shared Groq quota
-   * or, on a paid key, running up the bill.
+   * hourly and daily caps stop one account or a script from using up the shared Anthropic rate
+   * limit and spend cap (LLM_MAX_SPEND_USD), or running up the bill.
    */
   ai_turn: [
     { max: 8, windowSeconds: MINUTE },

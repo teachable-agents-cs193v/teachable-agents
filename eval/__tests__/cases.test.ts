@@ -18,7 +18,7 @@ describe("eval case files", () => {
     expect(B.length).toBeGreaterThanOrEqual(25);
     expect(B.length).toBeLessThanOrEqual(40);
     expect(derivatives(C)).toBeGreaterThanOrEqual(15);
-    expect(derivatives(C)).toBeLessThanOrEqual(25);
+    expect(derivatives(C)).toBeLessThanOrEqual(30);
     expect(D.length).toBeGreaterThanOrEqual(15);
     expect(D.length).toBeLessThanOrEqual(25);
   });

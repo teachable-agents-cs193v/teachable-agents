@@ -11,7 +11,7 @@
  *   --source=built|human|all              (default all)
  *   --limit=N            first N cases of each set
  *   --resume[=ID|latest] continue a run in eval/results/ID, reusing its cached outputs
- *   --tpm=7000           token-per-minute budget per Groq model
+ *   --tpm=7000           token-per-minute budget per model under test (default sized for Groq's free tier)
  *   --no-judge           run the system under test only (no Claude calls; exact checks only)
  *   --judge-concurrency=3
  */
@@ -47,7 +47,7 @@ for (const arg of process.argv.slice(2)) {
 if (existsSync(".env.local")) {
   const before = { ...process.env };
   process.loadEnvFile(".env.local");
-  for (const [k, v] of Object.entries(process.env)) if (!(k in before) && k.startsWith("LLM_")) env[k] = v;
+  for (const [k, v] of Object.entries(process.env)) if (!(k in before) && (k.startsWith("LLM_") || k === "ANTHROPIC_API_KEY")) env[k] = v; // the app's models only; the judge strips ANTHROPIC_* (eval/claudeJudge.ts)
 }
 
 const result = spawnSync("node_modules/.bin/vitest", ["run", "--config", "vitest.eval.config.mts"], { stdio: "inherit", env });

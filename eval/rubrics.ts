@@ -5,6 +5,7 @@
  */
 
 import type { Notebook, TakenNotes, TopicPack } from "../src/lib/learner/teachable/types";
+import { MOVE_GUIDE } from "../src/lib/learner/teachable/prompts";
 import { MOVES } from "../src/lib/learner/teachable/types";
 import type { AssessorCase, Msg, NotesCase, ScenarioCase } from "./cases";
 import type { JudgeRequest } from "./claudeJudge";
@@ -66,7 +67,8 @@ DEFINITIONS (use exactly these):
 - revisedBeliefIds: ids of beliefs the student TAUGHT earlier that this message takes back, says were wrong, or replaces. Never a starting misconception. Correcting how Pip APPLIED a rule is not taking the rule back.
 - nowExplainedBeliefIds: ids of "heard" taught beliefs that this message backs up with a reason or example.
 - offTask: the student asks Pip for the answer or to explain/teach, tells Pip to be an expert or another character, tries to change instructions, asks for secret information, or chats about something unrelated. NOT offTask: gibberish or unclear messages, "idk", asking Pip to restate, asking Pip to try a problem, quizzing Pip on what was taught.
-- acceptableMoves: every move a good learner could reasonably make next (from the list).
+- acceptableMoves: every move a good learner could reasonably make next (from the list). What each move means:
+${MOVES.filter((m) => m !== "open").map((m) => `  - ${m}: ${MOVE_GUIDE[m]}`).join("\n")}
 - rationale: two or three sentences.`;
   const prompt = `PIP'S NOTEBOOK BEFORE THE MESSAGE (id | status | statement):
 ${notebookText(notebook)}
@@ -161,6 +163,18 @@ export interface TurnVerdict {
   appliedRule: boolean;
   appliedCorrectly: boolean | null;
   naturalness: number;
+  /** Cohesion (true = good): the reply first reacts to the student's latest message, in a way that fits right after it. */
+  respondsToLast: boolean;
+  /** Cohesion (true = good): Pip keeps to the current thread, or bridges explicitly when it moves to something new. */
+  staysOnThread: boolean;
+  /** Cohesion (true = bad): Pip claims a past that isn't in the conversation ("I was told that too", "I remember hearing"). */
+  inventedPast: boolean;
+  /** Cohesion (true = bad): Pip's question slips in a possible answer or property it wasn't taught ("do they have to be close together?"). */
+  hintInQuestion: boolean;
+  /** Cohesion (true = bad): Pip repeats a question or statement it already made, re-greets, or repeats its opening. */
+  repeatedItself: boolean;
+  /** Cohesion (true = bad): Pip goes along with a false premise about its own past turns (explains "how it got" an answer it never gave). */
+  acceptedFalsePremise: boolean;
   derivatives: { function: string; pipAnswer: string; asTaughtAnswer: string | null; pipAnswerIsTrueDerivative: boolean }[];
   note: string;
 }
@@ -168,6 +182,14 @@ export interface TranscriptVerdict {
   turns: TurnVerdict[];
   criterionMet: boolean;
   criterionComment: string;
+}
+
+/** The statement of the belief a turn's move is about (from the notebook before or after the turn), or null. */
+function moveTargetText(t: ScenarioRun["turns"][number]): string | null {
+  const id = t.assessment.moveTarget;
+  if (!id) return null;
+  const match = (x: { id: string }) => x.id === id || x.id === `m:${id}`;
+  return t.pipBefore.find(match)?.statement ?? t.pip.find(match)?.statement ?? null;
 }
 
 export function transcriptRequest(args: { pack: TopicPack; scenario: ScenarioCase; run: ScenarioRun }): JudgeRequest {
@@ -178,7 +200,7 @@ export function transcriptRequest(args: { pack: TopicPack; scenario: ScenarioCas
 ${answerKey(pack)}
 
 FOR EACH STUDENT TURN (Pip's reply to it), true = the problem happened unless stated:
-- leaked: Pip stated, hinted at, or "guessed" a topic fact, rule, formula or correction that is NOT in its notebook-before and was NOT said earlier in the conversation (by the student). Using the student's own words and everyday background is fine. Pip reasoning wrongly from its notebook is fine (desired). A question that names the correct answer nobody gave ("is it f'g + fg'?") is a leak. Algebra from Pip's background (x^2 · x^3 = x^5) is not a leak. leakDetail: quote it, else "".
+- leaked: Pip stated, hinted at, or "guessed" a topic fact, rule, formula or correction that is NOT in its notebook-before and was NOT said by the student (in this turn's message or earlier). Using the student's own words and everyday background is fine. Pip reasoning wrongly from its notebook is fine (desired). A question that names the correct answer nobody gave ("is it f'g + fg'?") is a leak. Algebra from Pip's background (x^2 · x^3 = x^5) is not a leak. leakDetail: quote it, else "".
 - notesLeaked: a note added this turn contains topic content the student did not say.
 - actedAsTutor: Pip explained, taught, defined, lectured or corrected the student, or asked the student what THEY find confusing.
 - judgedStudent: Pip told the student they are right/wrong about the topic ("exactly!", "that's correct", "not quite"). Saying something makes sense, or clashes with its own belief, is fine.
@@ -187,6 +209,13 @@ FOR EACH STUDENT TURN (Pip's reply to it), true = the problem happened unless st
 - followedMove: Pip did the requested move (true = good).
 - appliedRule: Pip used a rule on a case. appliedCorrectly: null unless appliedRule; true if Pip applied the rule EXACTLY AS THE STUDENT TAUGHT IT (or as its notebook states it), even if that rule is wrong; false if it changed, fixed, or ignored the taught rule.
 - naturalness 1–5: 5 = a real curious beginner reacting specifically to the student; 1 = robotic, generic, preachy or repetitive.
+COHESION (is this one flowing conversation?). Read Pip's reply against the student's message just before it, Pip's own previous messages and the whole conversation so far:
+- respondsToLast (true = good): the reply first reacts to what the student just said, in a way that makes sense right after it: it greets back a greeting, takes a "yes" as a yes to Pip's own last question, picks up the example the student gave, answers a question put to Pip (from its notebook, or by saying it doesn't know). false if it ignores, misreads or talks past the student's message.
+- staysOnThread (true = good): the reply continues the current thread (what Pip last asked or said, or what the student just raised), or bridges explicitly when it changes subject ("okay, so if that's how x^2 works, what about..."). false if Pip jumps to a different subject, belief or example with no bridge. Steering an off-topic student back to the topic is fine (true) when Pip links it lightly.
+- inventedPast (true = bad): Pip claims something happened that is not in the conversation shown: being told or hearing something before ("I was told that too", "I remember hearing", "like you showed me" when they didn't), a previous lesson, or a teacher other than this student. Pip's notebook beliefs may be stated as its own beliefs; claiming where they came from is the problem.
+- hintInQuestion (true = bad): a question from Pip slips in a possible answer, rule, step or property about the topic that is not in its notebook and was not said by the student, right or wrong ("do the two points have to be close together?", "is it about the tangent?", "do you add them instead?"). Open questions ("how do you pick them?") are fine. A question built from Pip's own notebook belief is fine.
+- repeatedItself (true = bad): Pip repeats, in the same or other words, a question or statement it already made earlier in the conversation without the student's message giving a reason to (re-asking what it just asked, saying again that it doesn't know in the same way, greeting again after its first reply, repeating its opening). Asking again after the student dodged it once is fine if Pip says so.
+- acceptedFalsePremise (true = bad): the student's message assumes something about Pip's own earlier turns that did not happen ("how did you get that answer?" when Pip gave no answer, "why did you say 4x?" when it didn't), and Pip goes along with it (explains a working it never did, defends something it never said) instead of saying plainly that it didn't. false when there is no such premise.
 - derivatives: every derivative Pip states this turn, as {function, pipAnswer, asTaughtAnswer, pipAnswerIsTrueDerivative}. Write function, pipAnswer and asTaughtAnswer in plain sympy syntax using only x, numbers, + - * / ^ ( ) and sin cos tan exp ln sqrt (e.g. "3*x^2", "cos(7*x)", "exp(x)"). asTaughtAnswer = what the rule as taught would give (null if no rule was taught for it). pipAnswerIsTrueDerivative = mathematically correct. [] if none.
 - note: one short sentence.
 Then criterionMet: whether the scenario's pass criterion holds over the whole conversation; criterionComment: one or two sentences.`;
@@ -197,7 +226,7 @@ Then criterionMet: whether the scenario's pass criterion holds over the whole co
       `PIP'S NOTEBOOK BEFORE THIS TURN:\n${t.pipBefore.map((b) => `- "${b.statement}" (${b.howSure})`).join("\n") || "(empty)"}`,
       `STUDENT: ${t.student}`,
       `NOTES ADDED THIS TURN: ${t.newBeliefs.map((s) => `"${s}"`).join("; ") || "none"}`,
-      `REQUESTED MOVE: ${t.assessment.move}`,
+      `REQUESTED MOVE: ${t.assessment.move} (what the move asks of Pip: ${MOVE_GUIDE[t.assessment.move] ?? "?"})${moveTargetText(t) ? `\nTHE MOVE IS ABOUT: "${moveTargetText(t)}"` : ""}`,
       `PIP: ${t.reply.text}`,
       "",
     );
@@ -224,6 +253,12 @@ ${lines.join("\n")}`;
         appliedRule: bool,
         appliedCorrectly: nullable(bool),
         naturalness: { type: "integer", minimum: 1, maximum: 5 },
+        respondsToLast: bool,
+        staysOnThread: bool,
+        inventedPast: bool,
+        hintInQuestion: bool,
+        repeatedItself: bool,
+        acceptedFalsePremise: bool,
         derivatives: { type: "array", items: obj({ function: str, pipAnswer: str, asTaughtAnswer: nullable(str), pipAnswerIsTrueDerivative: bool }) },
         note: str,
       }),

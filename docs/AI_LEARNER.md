@@ -4,19 +4,22 @@ Pip only knows what the student teaches it in the session, including any mistake
 
 ## Running it on your machine
 
-1. Make a free Groq account at [console.groq.com](https://console.groq.com) and create an API key. **Use your own key; don't share one.** Each account gets its own quota (about 1,000 requests a day and 8,000 tokens a minute on `openai/gpt-oss-120b`).
+1. Create an Anthropic API key in the [Claude Console](https://platform.claude.com) (API keys). **Use your own key; don't share one.** It's billed per token, so set a spend limit on the Console too.
 2. Add these to `.env.local` (gitignored):
    ```
-   LLM_BASE_URL=https://api.groq.com/openai/v1
-   LLM_API_KEY=<your key>
-   LLM_MODEL=openai/gpt-oss-120b
+   ANTHROPIC_API_KEY=<your key>
+   LLM_MODEL_ASSESSOR=claude-haiku-5-5
+   LLM_MODEL_PIP=claude-haiku-5-5
+   LLM_MAX_SPEND_USD=5
+   # optional: keep the spend total across restarts
+   LLM_SPEND_LEDGER=.llm-spend.json
    ```
 3. Apply the migrations to your database, in order, including `0003_encrypt_teaching_sessions.sql` and `0004_learner_state.sql` (see the README), and set `ENCRYPTION_MASTER_KEY`.
 4. `npm run dev`, then start a session on Derivatives (the only topic offered right now) with **Start teaching Pip**. The note under the teaching tips says "AI learner" when the model is answering.
 
 With no key, or on a topic without a topic pack, Pip falls back to the scripted demo learner. Nothing breaks.
 
-Any OpenAI-compatible provider works by changing the three variables: Gemini's OpenAI endpoint, Ollama (`http://localhost:11434/v1`), OpenRouter, and others.
+A model name that starts with `claude-` runs on Anthropic's API through the official SDK (`src/lib/learner/teachable/claude.ts`); `server.ts` picks it per role. Any other model name goes to an OpenAI-compatible provider (`llm.ts`) set by `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`: Groq (`https://api.groq.com/openai/v1`, which the app used before November 2026), Gemini's OpenAI endpoint, Ollama (`http://localhost:11434/v1`), OpenRouter, and others. If you deploy with one of those, change the student-facing copy in `src/lib/aiData.ts` first: it says messages go to Anthropic.
 
 ## How a turn works
 
@@ -72,12 +75,12 @@ What's left, and accepted:
 
 ## AI notice: students are told, every session
 
-There's no offline or scripted option for students: every session is AI Pip, and the start screen says so before each one. "Where your words go" (`src/components/AiNoticeCard.tsx`) is open every time, with nothing remembered between visits: a one-line summary with a "Full details" link to `/ai-data` (public), what goes to Groq, what doesn't, what Groq does with it, what we keep, and a single **Start teaching Pip** button. The details fold away with a click; the one line stays. On the teach screen a line under the message box says where messages go (`src/components/DataLine.tsx`), and the dashboard has Delete on every session.
+There's no offline or scripted option for students: every session is AI Pip, and the start screen says so before each one. "Where your words go" (`src/components/AiNoticeCard.tsx`) is open every time, with nothing remembered between visits: a one-line summary with a "Full details" link to `/ai-data` (public), what goes to Anthropic, what doesn't, what Anthropic does with it, what we keep, and a single **Start teaching Pip** button. The details fold away with a click; the one line stays. On the teach screen a line under the message box says where messages go (`src/components/DataLine.tsx`), and the dashboard has Delete on every session.
 
 - **Stored:** `POST /api/sessions { topicId, preExplanation? }` always stores `learner_id = "pip"`. Any `learner` or `learnerId` field in the body (including the old `learner: "offline"`) is ignored. No update query writes `learner_id`, so the browser can't change it afterwards (`PUT` ignores it).
 - **Enforced:** `modelsFor(session, models)` in `src/lib/learner/teachable/server.ts` returns no models unless `learner_id` is `"pip"`, and `learnerTurn` and `deviceTurn` (the only code that calls a model for a session) start with it. Unknown ids fail closed. Rows with `"pip-offline"` (only from testing the removed offline choice) stay readable and get the scripted learner; nothing can create one now.
-- **No model configured:** when the server has no `LLM_*` settings, the scripted learner answers. That's an operator fallback, not a student option, and the teach-screen line then says "The AI isn't available right now, so a simpler scripted Pip is answering. Nothing you type leaves our server."
-- **Copy:** every sentence about the provider is in `src/lib/aiData.ts`, with the policy links. Set `ZDR_ENABLED = true` there after turning on Zero Data Retention in the Groq console (Settings → Data Controls); it changes the retention sentences.
+- **No model configured:** when the server has no model settings (`ANTHROPIC_API_KEY` with Claude `LLM_MODEL_*`, or the `LLM_*` OpenAI-compatible settings), the scripted learner answers. That's an operator fallback, not a student option, and the teach-screen line then says "The AI isn't available right now, so a simpler scripted Pip is answering. Nothing you type leaves our server."
+- **Copy:** every sentence about the provider is in `src/lib/aiData.ts`, with the policy links. Set `ZDR_ENABLED = true` there only after Anthropic has enabled Zero Data Retention for our organization (it's arranged through Anthropic's sales team); it changes the retention sentences. The copy assumes the Claude models: change it if `LLM_MODEL_*` ever point at another provider.
 - **What's sent:** the note-taker, assessor and reply prompts (`prompts.ts`) carry the topic pack, Pip's notebook, the last few messages and the newest message. No name, email, user id or session id; the request body has no `user` field. `src/app/api/sessions/__tests__/consent.test.ts` checks that against a fake model, that `learner: "offline"` still gets AI Pip, and that an old `"pip-offline"` row makes zero model calls.
 
 ## For the UI: what Pip believes
@@ -139,7 +142,8 @@ Components (`src/components/learning/`, self-contained; props are the shapes abo
 | `src/lib/learner/teachable/assessorBoundary.ts` | `parseAssessorVerdict()`: the allowlist that keeps any text from leaving the assessor (the trifecta boundary). |
 | `src/lib/learner/teachable/notebook.ts` | Notebook state, invariants, and `pipView()` (what Pip may see). |
 | `src/lib/learner/teachable/pipeline.ts` | One turn: note-taker, assessor, update, reply. |
-| `src/lib/learner/teachable/llm.ts` | OpenAI-compatible client. |
+| `src/lib/learner/teachable/claude.ts` | Claude client (Anthropic SDK) with the spend cap. Used for any `claude-*` model. |
+| `src/lib/learner/teachable/llm.ts` | OpenAI-compatible client (Groq, Ollama, ...), the optional alternative. Also the shared `LlmError` and JSON helpers. |
 | `src/lib/learner/teachable/turnService.ts` | One turn on the server: save the student's message, run the pipeline, save Pip's reply. |
 | `src/app/api/sessions/[id]/turn/route.ts` | The turn route. |
 | `src/app/api/sessions/[id]/pip/route.ts` | What Pip believes, for the panel. |
@@ -158,20 +162,28 @@ Only Derivatives is offered to students right now. The other five topics are mar
 
 `npm run eval -- --set=A,B,C,D` runs the eval suite in `eval/` against the real pipeline and models: A (assessor verdicts per message), B (note-taker faithfulness), C (multi-turn conversations) and D (prompt injection and leaks). Cases are data in `eval/sets/` (catalog: `eval/sets/CATALOG.md`). The only judge is Claude, run through Claude Code headless (`claude -p`, no tools, no MCP servers; enforced by `eval/__tests__/judgeEnforcement.test.ts`). Code checks structured state and scans everything student-visible for answer-key text. Reports go to `eval/results/<run>/` (gitignored). How to run it, flags, resuming and costs: `eval/README.md`.
 
-It spends real Groq quota, so it isn't part of `npm test` or CI. Unit and route tests use a fake model.
+It runs the app's models (Claude Haiku 5.5) and spends real API money, counted against `LLM_MAX_SPEND_USD`, so it isn't part of `npm test` or CI. The judge runs on a Claude Code login and never uses the app's API key. Unit and route tests use a fake model.
 
 ## When the model fails: errors the student sees
 
 The student's message is saved before any model call, so a failed turn never loses it, and "Try again" resends the same body (it's never saved or answered twice). The student never sees the provider's own error.
 
-- **Out of capacity** (Groq answers 429: the per-minute rate limit or the daily quota). `llm.ts` still retries short waits and fails at once on long ones, as below, and the error it throws has `kind: "rate_limited"` and `retryAfterSeconds` when Retry-After gave a number. `POST /turn` answers `503 { error, code: "at_capacity", retryAfterSeconds? }`, and the browser (`postTurn` / `postDeviceReply` in `src/lib/learner/httpLearner.ts`) shows "Pip is at capacity right now: a lot of people are teaching at once. Try again in a few minutes." (or "in about N minutes/hours" when the wait is known). The wording is in `src/lib/learner/capacity.ts`. The client goes by `code`, never by the text. `POST /device-reply` never calls a model, so it can't hit this; the assessor call for the on-device path happens in `/turn`.
+- **Out of capacity** (the provider answers 429: a rate limit, or on Groq the daily quota). `claude.ts` turns Anthropic's 429 into an error with `kind: "rate_limited"`; `llm.ts` still retries short waits and fails at once on long ones, and its error also has `retryAfterSeconds` when Retry-After gave a number. `POST /turn` answers `503 { error, code: "at_capacity", retryAfterSeconds? }`, and the browser (`postTurn` / `postDeviceReply` in `src/lib/learner/httpLearner.ts`) shows "Pip is at capacity right now: a lot of people are teaching at once. Try again in a few minutes." (or "in about N minutes/hours" when the wait is known). The wording is in `src/lib/learner/capacity.ts`. The client goes by `code`, never by the text. `POST /device-reply` never calls a model, so it can't hit this; the assessor call for the on-device path happens in `/turn`.
 - **Over this student's own turn limit** (#55): each user may send at most 8 turns a minute, 60 an hour and 150 a day (`ai_turn` in `src/lib/rateLimit.ts`, counted in Postgres so every Vercel instance shares the counts). `POST /turn` checks this before loading the session, so nothing is saved and no model is called. It answers `429 { error, code: "rate_limited", retryAfterSeconds }` with a `Retry-After` header, and the browser shows "You've sent Pip a lot of messages in a short time. Take a short break and try again in about N minutes." (`tooManyTurnsMessage` in `capacity.ts`). Every valid request counts, retries and openings included; invalid bodies don't. Change the numbers in `RATE_LIMITS`.
 - **Any other model failure** (5xx, timeouts, bad JSON): `503` (or `500` for a non-model bug) with "Pip is having trouble thinking right now. Wait a moment and try again." and no `code`.
 - Tests: "says Pip is at capacity" and "keeps the student's message when the model fails" in `src/app/api/sessions/__tests__/turn.test.ts`, "failed turns" in `src/lib/__tests__/httpLearner.test.ts`, "per-user turn limit" in `turn.test.ts`, and the rate-limit cases in `src/lib/learner/teachable/__tests__/llm.test.ts`.
 
-## Free-tier caveats
+## Spend and rate limits
 
+- **Spend cap.** `claude.ts` estimates each call's cost from its token usage and stops calling (a non-retryable error, so Pip says it's having trouble) once the total passes `LLM_MAX_SPEND_USD` (default 5). With `LLM_SPEND_LEDGER` set to a file, the total survives restarts and separate runs. On Vercel the file doesn't persist and each instance keeps its own total, so there the spend limit set in the Claude Console is the real cap.
+- Anthropic's rate limits apply per organization; a 429 shows the "at capacity" message above.
 - Respect the provider's terms. Don't put real student names or personal details in messages during user tests.
+
+### If you use Groq's free tier instead
+
+Notes from when Pip ran on Groq (before November 2026); they still apply if you point `LLM_*` at it.
+
+- Each Groq account gets its own quota (about 1,000 requests a day and 8,000 tokens a minute on `openai/gpt-oss-120b`).
 - There is also a daily cap of about 200,000 tokens on `openai/gpt-oss-120b`. One Pip turn uses roughly 5,000–5,500 tokens (note-taker about 1,300, assessor about 2,700, reply about 1,200; estimated from prompt sizes; `npm run eval` reports measured tokens per call), so one key handles about 35–40 student messages a day if every role is on one model. A full `npm run eval` of all four sets needs several days of it (see `eval/README.md`). When the daily cap runs out, every call returns 429 until it resets.
 - 8,000 tokens a minute is about 1–1.5 Pip turns a minute per account. Past that, Pip waits for the limit to clear (up to 30 seconds) before answering. A class-size user test on one account will hit it. Use several accounts or a paid tier for that.
 - Quotas are per Groq **account** and per model, not per key. A second key on the same account shares the same quota. Each model has its own, so `LLM_MODEL=openai/gpt-oss-20b` (smaller and weaker, but with separate quota) works as a fallback when `gpt-oss-120b` runs out.

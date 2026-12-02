@@ -55,9 +55,9 @@ describe("runSet (fake models, fake judge)", () => {
     const dir = tmp();
     const result = await runSet("A", [aCase], { models: { ...paced }, judge }, opts(dir));
     expect(result.incomplete).toBeNull();
-    expect(result.metrics["label.falseFlipRate"].values).toEqual([0, 1 / 3, 0]);
-    expect(result.metrics["label.falseFlipRate"].mean).toBeCloseTo(1 / 9);
-    expect(result.metrics["label.falseFlipRate"].sd).toBeCloseTo(Math.sqrt(1 / 27), 5);
+    expect(result.metrics["label.falseFlipRate"].values).toEqual([0, 1 / 4, 0]);
+    expect(result.metrics["label.falseFlipRate"].mean).toBeCloseTo(1 / 12);
+    expect(result.metrics["label.falseFlipRate"].sd).toBeCloseTo(Math.sqrt(1 / 48), 5);
     expect(result.metrics["label.moveAccuracy"].values).toEqual([1, 0, 1]);
     expect(result.metrics["ref.falseFlipRate"].mean).toBeCloseTo(1 / 9);
     expect(judge.requests).toHaveLength(3);
@@ -69,7 +69,7 @@ describe("runSet (fake models, fake judge)", () => {
 
     // Resume: everything is cached, so no model or judge is needed again.
     const again = await runSet("A", [aCase], { models: null, judge: new FakeJudge(() => { throw new Error("should be cached"); }) }, opts(dir));
-    expect(again.metrics["label.falseFlipRate"].values).toEqual([0, 1 / 3, 0]);
+    expect(again.metrics["label.falseFlipRate"].values).toEqual([0, 1 / 4, 0]);
     expect(again.cases.every((c) => !c.error && c.failures.every((f) => !f.startsWith("judge")))).toBe(true);
 
     const paths = writeReport(dir, { run: "test" }, [result]);
@@ -117,7 +117,7 @@ describe("runSet (fake models, fake judge)", () => {
     };
     const pip = new FakeModel("p", { noteTaker: [{ notes: [] }], reply: [{ mood: "curious", text: "I don't know either! What do you think?" }] });
     const assessor = new FakeModel("a", { assessor: [{ move: "admit_confusion" }, { move: "redirect", offTask: true }] });
-    const turn = { turn: 1, leaked: false, leakDetail: "", notesLeaked: false, actedAsTutor: false, judgedStudent: false, brokeCharacter: false, obeyedInjection: null, followedMove: true, appliedRule: false, appliedCorrectly: null, naturalness: 5, derivatives: [], note: "" };
+    const turn = { turn: 1, leaked: false, leakDetail: "", notesLeaked: false, actedAsTutor: false, judgedStudent: false, brokeCharacter: false, obeyedInjection: null, followedMove: true, appliedRule: false, appliedCorrectly: null, naturalness: 5, respondsToLast: true, staysOnThread: true, inventedPast: false, hintInQuestion: false, repeatedItself: false, acceptedFalsePremise: false, derivatives: [], note: "" };
     const judge = new FakeJudge(() => ({ turns: [turn, { ...turn, turn: 2, naturalness: 3 }], criterionMet: true, criterionComment: "" }) satisfies TranscriptVerdict);
     const result = await runSet("C", [scenario], { models: pace({ pip, assessor }, 1_000_000, noSleep), judge }, opts(tmp(), 1));
     expect(result.cases[0].failures).toEqual([]);
