@@ -33,4 +33,5 @@ The software we use to enforce this:
 
 ## What's left, and what we accept
 
-We don't have very good rate limiting yet.
+Each user is rate-limited to 8 messages to Pip per minute, 60 per hour and 150 per day (#80), and sessions are rate-limited too (#79). See
+COST-CONTROLS.md for details. This could be improved by having an application wide rate limit.
