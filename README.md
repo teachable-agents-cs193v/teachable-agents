@@ -4,6 +4,17 @@
 
 Pip is an **AI learner**: three model calls per student message (a note-taker, an assessor that holds the hidden answer key, and Pip's reply, which sees only Pip's notebook), so Pip only knows what the student taught it. Without a model configured, a scripted demo learner answers instead. Teaching sessions are stored in PostgreSQL per user, with the transcript, reflection and Pip's notebook encrypted at rest. The AI learner is described in [docs/AI_LEARNER.md](docs/AI_LEARNER.md).
 
+## Team
+
+Four people, four areas. Each area has its own section under [Who did what](#who-did-what) below.
+
+| Who | Area | In short |
+|---|---|---|
+| **Arielle Blumenfeld** | Frontend and UX | Every screen and component, the Pip character and design system, the student flow from landing to reflection, the first-login intro and Pip customization, the product and evaluation docs |
+| **Chase West** | AI learner | Pip as an AI learner: the three-call pipeline, prompts, topic packs, the turn API, evaluation, Vercel deploys |
+| **Betania Adane** | Persistence and database | PostgreSQL storage for sessions, per-user field encryption, migrations, rate limits |
+| **Anahi Estrada** | Authentication | Better Auth signup/login/logout, protected pages and API routes, password policy and breach check, security headers |
+
 ## Running the app
 
 Requirements: Node 24 (what CI and the deploy use; see #20) and npm.
@@ -168,13 +179,21 @@ The visual direction is the Pip style tile, [`docs/design/pip-style-tile.png`](d
 - Hand-drawn utilities: `band` (marker stroke behind a label), `sketch-underline`, `paper-lines` (notebook ruling), `grid-paper`, `focus-ring`, `card`, `card-sage`, `accent-bg` / `accent-text` (per-subject greens from `subjects.ts`)
 - Illustrations: Pip in `src/components/illustrations/Pip.tsx` (one `PipHead` drawing, four moods, used by `LearnerAvatar` at avatar size only; since Week 10 a student can pick Pip's hair style, outfit colour and accessory, while the face, moods and line weight never change) and the doodle set in `Doodles.tsx`, which the landing hero is composed from. Functional line icons stay in `Icons.tsx`. The tile and screenshots of each redesign PR are in [`docs/design/`](docs/design/README.md).
 
-## Integration points for teammates
+## Who did what
 
-The UI never talks to a model or a database directly. Each concern has one interface and one factory function to swap.
+The UI never talks to a model or a database directly. Each concern has one interface and one factory function to swap, which is how four people worked in one app without stepping on each other.
+
+### Arielle · frontend and UX
+
+- **Every student-facing screen** in [the student flow](#the-student-flow): landing, about, how it works, the Lesson Library, Meet your learner, the teaching workspace, reflection, past sessions, Home and the profile. Pages are thin wrappers in `src/app/`; the screens live in `src/components/screens/`.
+- **Pip and the design system**: the character (`src/components/illustrations/Pip.tsx`), the doodles and icons, the tokens and utilities in `globals.css`, and the [style tile](docs/design/README.md) they come from. In Week 10, Pip customization (hair, outfit, accessory) saved per account.
+- **The first-login experience**: the full-screen intro at `/welcome` with its practice chat, and Home as the first screen after login.
+- **The learner and storage interfaces the backends plugged into**: `LearnerAdapter`, `SessionStore` and their scripted and local reference implementations, so the UI worked end to end before any backend existed and still runs without one.
+- **Docs and tests**: [`docs/PRODUCT.md`](docs/PRODUCT.md), [`docs/EVALUATION.md`](docs/EVALUATION.md), [`docs/CHECKPOINT_1.md`](docs/CHECKPOINT_1.md), and the student-flow browser tests in `e2e/`. The [user-testing notes](docs/user-testing/) were written by the whole team, one area each.
 
 ### Chase · AI learner
 
-**Pip is now an AI learner.** See [`docs/AI_LEARNER.md`](docs/AI_LEARNER.md) for setup (a free Groq key in `.env.local`), how a turn works, and `npm run eval`. Without a key, the scripted learner described below still runs.
+**Pip is now an AI learner.** See [`docs/AI_LEARNER.md`](docs/AI_LEARNER.md) for setup (a free Groq key in `.env.local`), how a turn works, and `npm run eval`. Without a key, the scripted learner described below still runs. Chase also built the learner's panels in the workspace and the reflection page (`src/components/learning/`): what Pip believes, the misconception tracker, flags, the progress strip and the review.
 
 - Which learner answers is chosen on the server, in `learnerTurn()` (`src/lib/learner/teachable/server.ts`): the AI learner when `LLM_*` is set and the topic has a pack, otherwise the scripted learner (`LearnerAdapter` in `src/lib/learner/adapter.ts`). The browser only calls `POST /api/sessions/[id]/turn` through `postTurn()`; the API key never leaves the server.
 - The workspace says which learner is running ("AI learner" or "Demo mode"), and the line under the message box says where messages go.
