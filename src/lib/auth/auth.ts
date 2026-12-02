@@ -1,20 +1,12 @@
 import "server-only";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { assertUsableSecret } from "@/lib/config/secrets";
 import { getPool } from "@/lib/db/pool";
 import { authSchemaOptions } from "./options";
 
-/** The value in .env.example; a copy of it in production would make the signing key public. */
-const PLACEHOLDER_SECRET = "replace-with-output-of-openssl-rand-base64-32";
-const MIN_SECRET_LENGTH = 32;
-
-/** Throws unless the secret is set, long enough, and not the .env.example placeholder. */
-export function assertUsableSecret(secret: string | undefined): asserts secret is string {
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set.");
-  if (secret === PLACEHOLDER_SECRET) throw new Error("BETTER_AUTH_SECRET is still the .env.example placeholder.");
-  if (secret.length < MIN_SECRET_LENGTH)
-    throw new Error(`BETTER_AUTH_SECRET must be at least ${MIN_SECRET_LENGTH} characters.`);
-}
+// The rule lives in src/lib/config/secrets.ts, shared with the startup check (src/instrumentation.ts).
+export { assertUsableSecret };
 
 /**
  * Every Better Auth HTTP endpoint that sets a password: the body field holding
