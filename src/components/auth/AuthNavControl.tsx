@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { authClient } from "@/lib/auth/client";
 import { firstName } from "@/lib/auth/displayName";
-import { withNext } from "@/lib/auth/nextPath";
 import { cn } from "@/lib/utils";
 
 /**
  * The Navbar's sign-in / sign-out control (owned by auth). The session here is
  * for display only; pages and API routes check it on the server.
  *
+ * Logging in or signing up from here always lands on Home (team decision from
+ * user testing: Home is the first screen after login). Only a protected page a
+ * logged-out visitor tried to open still comes back to itself, via requireUser.
+ *
  * `layout="bar"` fits the desktop nav; `layout="menu"` stacks for the mobile menu.
  */
 export function AuthNavControl({ layout = "bar", onNavigate }: { layout?: "bar" | "menu"; onNavigate?: () => void }) {
   const { data, isPending } = authClient.useSession();
-  const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
@@ -59,12 +61,10 @@ export function AuthNavControl({ layout = "bar", onNavigate }: { layout?: "bar" 
     );
   }
 
-  // Come back to this page after logging in (not to the login page itself).
-  const here = pathname === "/login" || pathname === "/signup" ? undefined : pathname;
   return (
     <div className={cn("flex items-center gap-2", menu && "flex-col items-stretch")}>
       <Link
-        href={withNext("/login", here)}
+        href="/login"
         onClick={onNavigate}
         className={cn(
           "focus-ring rounded-full px-4 py-2 text-[15px] font-medium text-charcoal/80 transition-colors hover:bg-sage/50 hover:text-forest",
@@ -73,7 +73,7 @@ export function AuthNavControl({ layout = "bar", onNavigate }: { layout?: "bar" 
       >
         Log in
       </Link>
-      <Button href={withNext("/signup", here)} variant="secondary" size={menu ? "md" : "sm"} className={cn(menu && "w-full")}>
+      <Button href="/signup" variant="secondary" size={menu ? "md" : "sm"} className={cn(menu && "w-full")}>
         Sign up
       </Button>
     </div>

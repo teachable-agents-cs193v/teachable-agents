@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google";
+import { PipLookProvider } from "@/components/pip/PipLookProvider";
+import { getCurrentUser } from "@/lib/auth/server";
+import { parsePipLook } from "@/lib/pipLook";
 import "./globals.css";
 
 // The three families from the style tile. next/font self-hosts them at build
@@ -30,14 +33,19 @@ export const metadata: Metadata = {
     "Meet Pip, a curious student who learns from your explanations. Teach concepts, challenge misconceptions, and discover what you understand along the way.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The student's Pip (hair, outfit, accessory) for every drawing of Pip on the
+  // page. One session read per request; SiteNav and the pages share it (cache()).
+  const user = await getCurrentUser();
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
       className={`${spaceGrotesk.variable} ${inter.variable} ${plexMono.variable} h-full`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <PipLookProvider look={parsePipLook(user?.image)}>{children}</PipLookProvider>
+      </body>
     </html>
   );
 }

@@ -8,11 +8,18 @@ const PUBLIC_LINKS: NavLink[] = [
   { href: "/about", label: "About" },
 ];
 
-/** What a logged-in student sees: their dashboard, the lessons, their log, and their account. */
+/**
+ * What a logged-in student sees: their home, the lessons, their log, the two
+ * explainers (how a session works; what happens to their words), and their
+ * account. "How it works" is its own page here because the landing page, which
+ * holds the section for visitors, redirects logged-in students to Home.
+ */
 const STUDENT_LINKS: NavLink[] = [
   { href: "/dashboard", label: "Home" },
   { href: "/topics", label: "Lessons" },
   { href: "/sessions", label: "My sessions" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/ai-data", label: "Your data and AI" },
   { href: "/profile", label: "Profile" },
 ];
 

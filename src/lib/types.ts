@@ -138,6 +138,8 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
+  /** Better Auth's user image. Here it holds the chosen profile avatar as `avatar:<id>` (src/lib/avatars.ts), or null. */
+  image: string | null;
 }
 
 /**

@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { DoodleBookOpen, DoodleStar, DoodleTicks, SUBJECT_DOODLES } from "@/components/illustrations/Doodles";
+import { DoodleBookOpen, DoodleStar, SUBJECT_DOODLES } from "@/components/illustrations/Doodles";
 import { ArrowRightIcon } from "@/components/illustrations/Icons";
 import { firstName } from "@/lib/auth/displayName";
 import { accentStyle, getSubject } from "@/lib/subjects";
@@ -38,6 +38,7 @@ export function DashboardScreen({ user, sessions }: DashboardScreenProps) {
   );
 }
 
+/** The band at the top: the greeting, one clear way to start teaching and one to the Lesson Library. */
 function WelcomeBand({ name, firstTime, active, completed }: { name: string; firstTime: boolean; active: number; completed: TeachingSession[] }) {
   const offered = visibleTopics();
   const lessonsTaught = offered.filter((t) => completed.some((s) => s.topicId === t.id)).length;
@@ -48,17 +49,19 @@ function WelcomeBand({ name, firstTime, active, completed }: { name: string; fir
           <Eyebrow tone="band">Home</Eyebrow>
           <h1 id="welcome-title" className="type-h1 text-forest">
             {firstTime ? `Welcome, ${name}!` : `Welcome back, ${name}!`}
-            <DoodleTicks className="ml-1 inline-block size-8 -translate-y-3 text-leaf" />
           </h1>
           <p className="type-lead max-w-xl text-muted">
             {firstTime
-              ? "Pip is ready for a first lesson. Pick one below; a session takes ten to fifteen minutes."
-              : "Ready to teach something new?"}
+              ? "Pip is ready for a first lesson. Pick one from the Lesson Library, or from the list below; a session takes ten to fifteen minutes."
+              : "Ready to teach something new? Pick a lesson from the library, or carry on where you left off."}
           </p>
           <div className="flex flex-wrap gap-3 pt-1">
             <Button href="/topics" size="lg">
-              New teaching session
+              Start teaching
               <ArrowRightIcon className="size-5" />
+            </Button>
+            <Button href="/topics" variant="outline" size="lg">
+              Lesson Library
             </Button>
             {!firstTime && (
               <Button href="/sessions" variant="outline" size="lg">
@@ -129,10 +132,13 @@ function FirstSession() {
             </li>
           ))}
         </ol>
-        <div>
+        <div className="flex flex-wrap gap-3">
           <Button href="#lessons" size="lg">
             Pick your first lesson
             <ArrowRightIcon className="size-5" />
+          </Button>
+          <Button href="/welcome" variant="outline" size="lg">
+            Take the intro
           </Button>
         </div>
       </div>
@@ -187,7 +193,7 @@ function LessonPicker({ sessions }: { sessions: TeachingSession[] }) {
           description="Concepts students commonly half-understand. Each one starts a new session with Pip."
         />
         <Button href="/topics" variant="outline" size="sm">
-          Browse the library
+          Open the Lesson Library
         </Button>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
