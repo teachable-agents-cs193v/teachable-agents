@@ -88,7 +88,7 @@ Smoke test after the deploy: start a session on the live site, then in the Neon 
    ```
    - Copy it **straight into Vercel** (step 2); don't save it anywhere else.
    - Use a **different** one for Preview if you set Preview variables.
-   - The app refuses to start in production if this is missing, shorter than 32 characters, or still the `.env.example` placeholder.
+   - In production, if this is missing, shorter than 32 characters, or still the `.env.example` placeholder, every request answers 500 (the check runs on the first request to each new Vercel instance, so the deploy itself still shows as healthy).
 2. **Add the environment variables** (Vercel → Project → Settings → Environment Variables):
 
    | Name | Value | Notes |
