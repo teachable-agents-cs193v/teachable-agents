@@ -15,7 +15,7 @@ Findings marked **[#42]** are in **unmerged code** on #42's branch (`learner/tea
 | 3 | Medium | No security headers | `next.config.ts` | #56 |
 | 4 | Medium **[#42]** | Answer keys and `llm.ts` aren't marked `server-only` | `src/lib/learner/teachable/` | #57 |
 | 5 | Medium (main), fixed in **[#42]** | The browser can rewrite the whole transcript and reopen sessions | `src/lib/persistence/server.ts` | Fixed by #42 |
-| 6 | Low | No rate limit on `/api/sessions` | `src/app/api/sessions/` | #58 |
+| 6 | Low | No rate limit on `/api/sessions` (**fixed**) | `src/app/api/sessions/` | #58 |
 | 7 | Medium (privacy) **[#42]** | Student messages go to Groq; retention not verified | `src/lib/learner/teachable/llm.ts` | #59 |
 | 8 | Low | Production deploy of encryption not verified | Vercel, Neon | #60 |
 | 9 | Low | Key checked lazily; one bad row hides the whole list | `fieldEncryption.ts`, `server.ts` | #53, #52 |
