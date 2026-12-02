@@ -1,5 +1,6 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { EncryptionKeyError, parseEncryptionKey } from "../config/secrets";
 
 /**
  * Per-user, per-field encryption for user data stored in Postgres. Server-only.
@@ -56,13 +57,8 @@ export const ENCRYPTED_FIELDS = [
 
 export type EncryptedField = (typeof ENCRYPTED_FIELDS)[number];
 
-/** ENCRYPTION_MASTER_KEY is missing or isn't 32 bytes of base64. */
-export class EncryptionKeyError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "EncryptionKeyError";
-  }
-}
+// The key rule lives in src/lib/config/secrets.ts, shared with the startup check (src/instrumentation.ts).
+export { EncryptionKeyError };
 
 /** A stored value couldn't be decrypted: wrong user or field, tampered, truncated or malformed. */
 export class FieldDecryptionError extends Error {
@@ -77,18 +73,11 @@ const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const HKDF_SALT = Buffer.from("teachable-agents/field-encryption", "utf8");
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const BASE64URL = /^[A-Za-z0-9_-]*$/;
 
+/** Read on every call, so `next build` needs no key. Production also checks it at startup (#53). */
 function masterKey(): Buffer {
-  const raw = process.env.ENCRYPTION_MASTER_KEY?.trim();
-  if (!raw) throw new EncryptionKeyError("ENCRYPTION_MASTER_KEY is not set.");
-  const key = BASE64.test(raw) ? Buffer.from(raw, "base64") : null;
-  // Re-encoding catches lenient decoding; together these require exactly 32 bytes of base64.
-  if (!key || key.length !== KEY_BYTES || key.toString("base64") !== raw) {
-    throw new EncryptionKeyError("ENCRYPTION_MASTER_KEY must be 32 bytes, base64-encoded (openssl rand -base64 32).");
-  }
-  return key;
+  return parseEncryptionKey(process.env.ENCRYPTION_MASTER_KEY);
 }
 
 function checkArgs(userId: string, field: string): asserts field is EncryptedField {
