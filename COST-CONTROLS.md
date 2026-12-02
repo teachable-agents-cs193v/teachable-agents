@@ -14,7 +14,7 @@ Moreover, students' messages to Pip are limited to 1,500 characters and the AI A
 
 A current limitation is that we don't have an application-wide daily limit; our controls are per user so including this can help ensure that we don’t go over the API plan or have excessive costs. 
 
-Relevant Pull Requests
-PR #79: Session rate limiting
-PR #80: AI learner turn rate limiting
-PR #81: Spending controls](https://github.com/teachable-agents-cs193v/teachable-agents/pull/81)
+## Relevant Pull Requests
+- [PR #79: Session rate limiting](https://github.com/teachable-agents-cs193v/teachable-agents/pull/79)
+- [PR #80: AI learner turn rate limiting](https://github.com/teachable-agents-cs193v/teachable-agents/pull/80)
+- [PR #81: Spending controls](https://github.com/teachable-agents-cs193v/teachable-agents/pull/81)
