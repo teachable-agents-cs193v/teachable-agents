@@ -7,9 +7,9 @@ import { loadSessions } from "../loadSessions";
 export const metadata: Metadata = { title: "Home" };
 
 /**
- * The logged-in home. Sessions are read on the server through the same
- * user-scoped store the API uses, so the first paint already has real data
- * and there is no loading state to flash.
+ * The logged-in home, and the first screen after every login. Sessions are
+ * read on the server through the same user-scoped store the API uses, so the
+ * first paint already has real data and there is no loading state to flash.
  */
 export default async function DashboardPage() {
   const user = await requireUser("/dashboard");

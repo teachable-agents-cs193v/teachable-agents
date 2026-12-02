@@ -13,8 +13,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Field, inputClasses } from "@/components/ui/Field";
 import { LearnerAvatar } from "@/components/LearnerAvatar";
 import { TeachingTips } from "@/components/TeachingTips";
-import { AiNoticeCard } from "@/components/AiNoticeCard";
-import { ArrowLeftIcon, SUBJECT_ICONS } from "@/components/illustrations/Icons";
+import Link from "next/link";
+import { ArrowLeftIcon, ArrowRightIcon, SUBJECT_ICONS } from "@/components/illustrations/Icons";
+import { CARD, DETAILS_HREF } from "@/lib/aiData";
 import { studentMessage } from "@/lib/errors";
 
 export function MeetLearner({ topic }: { topic: Topic }) {
@@ -133,7 +134,22 @@ export function MeetLearner({ topic }: { topic: Topic }) {
             </p>
           )}
 
-          <AiNoticeCard onStart={() => void begin()} starting={starting} label={active ? "Start a new session" : undefined} />
+          {/* One way to start. The full "where your words go" explanation lives on
+              /ai-data ("Your data and AI" in the menu) rather than repeating here;
+              the teach screen's data line still says where each message goes. */}
+          <div className="flex flex-col gap-3">
+            <Button size="lg" className="h-auto min-h-11 w-fit py-2 text-center" onClick={() => void begin()} disabled={starting}>
+              {starting ? "Setting up…" : active ? "Start a new session" : CARD.startButton}
+              {!starting && <ArrowRightIcon className="size-5 shrink-0" />}
+            </Button>
+            <p className="text-sm text-muted">
+              Pip&rsquo;s replies are written by AI.{" "}
+              <Link href={DETAILS_HREF} className="focus-ring rounded font-medium text-forest underline underline-offset-2">
+                Your data and AI
+              </Link>{" "}
+              says what is sent, what isn&rsquo;t, and what we keep.
+            </p>
+          </div>
           {active && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <p className="text-sm text-muted">Or pick up where you left off:</p>

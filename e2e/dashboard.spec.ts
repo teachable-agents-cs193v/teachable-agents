@@ -27,7 +27,8 @@ test("a logged-in student is sent from the homepage to the dashboard", async ({ 
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
   // exact: the wordmark is also a link named "Pip home".
-  for (const name of ["Home", "Lessons", "My sessions", "Profile"]) await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Home", "Lessons", "My sessions", "How it works", "Your data and AI", "Profile"])
+    await expect(nav(page).getByRole("link", { name, exact: true })).toBeVisible();
   await expect(nav(page).getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
@@ -35,7 +36,9 @@ test("a first-time student sees a welcome, how a session works, and one way to s
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: /^Welcome, Test!/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your first session" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New teaching session" })).toHaveAttribute("href", "/topics");
+  await expect(page.getByRole("main").getByRole("link", { name: "Start teaching" })).toHaveAttribute("href", "/topics");
+  await expect(page.getByRole("main").getByRole("link", { name: "Lesson Library", exact: true })).toHaveAttribute("href", "/topics");
+  await expect(page.getByRole("link", { name: "Take the intro" })).toHaveAttribute("href", "/welcome");
   await expect(page.getByRole("heading", { name: /Continue learning|Recent sessions/ })).toHaveCount(0);
   // Every lesson on offer can be started from here (only Derivatives right now).
   await expect(page.getByRole("link", { name: "Teach this" })).toHaveCount(visibleTopics().length);
@@ -48,6 +51,7 @@ test("unfinished and completed sessions show up from saved data", async ({ page 
   const started = await createSession(page, "derivatives");
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: /^Welcome back, Test!/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Take the intro" })).toHaveCount(0);
   const resume = page.getByRole("link", { name: /Continue your lesson Derivatives/ });
   await expect(resume).toHaveAttribute("href", `/teach/${started.id}`);
   await expect(page.getByText("No completed sessions yet.")).toBeVisible();

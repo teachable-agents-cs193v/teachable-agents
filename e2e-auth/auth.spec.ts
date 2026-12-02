@@ -34,7 +34,9 @@ test.beforeAll(async ({ request }) => {
 test.describe("signup, logout and login", () => {
   test("a new student can sign up, log out and log back in", async ({ page }) => {
     const email = await signUp(page);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    // A new account gets the intro first; it has no site nav, so go on to Home.
+    await expect(page).toHaveURL(/\/welcome$/);
+    await page.goto("/dashboard");
     await expect(nav(page).getByTestId("auth-greeting")).toHaveText("Hi, Jordan");
 
     await nav(page).getByRole("button", { name: "Log out" }).click();
@@ -45,14 +47,15 @@ test.describe("signup, logout and login", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(PASSWORDS.strong);
     await page.getByRole("button", { name: "Log in" }).click();
-    // The Navbar's "Log in" link carries the current page (home), so login returns there.
-    await expect(page).toHaveURL(/localhost:3211\/$/);
+    // Logging in from the Navbar lands on Home (the dashboard), wherever you were.
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(nav(page).getByTestId("auth-greeting")).toHaveText("Hi, Jordan");
   });
 
   test("a wrong password shows one generic error and stays logged out", async ({ page }) => {
     const email = await signUp(page);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/welcome$/);
+    await page.goto("/dashboard");
     await nav(page).getByRole("button", { name: "Log out" }).click();
     await expect(nav(page).getByRole("link", { name: "Log in" })).toBeVisible();
 
@@ -112,7 +115,7 @@ test.describe("password policy in the signup form", () => {
   test("an email that's already registered offers to log in instead", async ({ browser }) => {
     const first = await browser.newPage();
     const email = await signUp(first);
-    await expect(first).toHaveURL(/\/dashboard$/);
+    await expect(first).toHaveURL(/\/welcome$/);
     await first.close();
 
     const page = await browser.newPage();
@@ -128,7 +131,7 @@ test.describe("redirects", () => {
   test("login returns the student to a safe next path, and ignores an off-site one", async ({ browser }) => {
     const setup = await browser.newPage();
     const email = await signUp(setup);
-    await expect(setup).toHaveURL(/\/dashboard$/);
+    await expect(setup).toHaveURL(/\/welcome$/);
     await setup.close();
 
     for (const [next, expected] of [
@@ -149,7 +152,7 @@ test.describe("redirects", () => {
 
   test("a logged-in student visiting /login or /signup is sent on", async ({ page }) => {
     await signUp(page);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     await page.goto("/login");
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/signup?next=%2Fsessions");
@@ -181,7 +184,8 @@ test.describe("form behaviour", () => {
 
   test("if logging out fails, the student is told and stays logged in", async ({ page }) => {
     await signUp(page);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/welcome$/);
+    await page.goto("/dashboard");
     await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500, body: "{}" }));
     await nav(page).getByRole("button", { name: "Log out" }).click();
     await expect(nav(page).getByRole("alert")).toHaveText("Couldn't log out. Please try again.");
@@ -211,7 +215,8 @@ test.describe("form behaviour", () => {
     const menu = page.locator("#mobile-nav");
     await expect(menu.getByRole("link", { name: "Log in" })).toBeVisible();
     await menu.getByRole("link", { name: "Sign up" }).click();
-    await expect(page).toHaveURL(/\/signup\?next=%2Ftopics$/);
+    // Signing up from the Navbar lands on Home afterwards, so the link carries no destination.
+    await expect(page).toHaveURL(/\/signup$/);
   });
 });
 

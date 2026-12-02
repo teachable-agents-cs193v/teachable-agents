@@ -23,8 +23,8 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
   if (!authAvailable()) return null; // development without a database
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
-  const { id, email, name } = session.user;
-  return { id, email, name };
+  const { id, email, name, image } = session.user;
+  return { id, email, name, image: image ?? null };
 });
 
 /** For pages: the logged-in user, or a redirect to /login?next=<path>. */

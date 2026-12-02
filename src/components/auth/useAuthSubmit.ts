@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { NETWORK_ERROR, describeAuthError, type AuthErrorLike, type FormError } from "@/lib/auth/errorMessages";
+import { withNext } from "@/lib/auth/nextPath";
 
 /**
  * Submit handling shared by the login and signup forms: blocks double submits,
  * turns errors into form messages, and on success goes to `next` (already
- * checked with safeNextPath) or the dashboard.
+ * checked with safeNextPath) or the dashboard. A new account goes through the
+ * intro (/welcome) first, which then carries on to `next` or the dashboard.
  */
 export function useAuthSubmit(
   form: "login" | "signup",
@@ -29,7 +31,7 @@ export function useAuthSubmit(
     try {
       const { error } = await call();
       if (!error) {
-        router.replace(next ?? "/dashboard");
+        router.replace(form === "signup" ? withNext("/welcome", next) : (next ?? "/dashboard"));
         router.refresh();
         return; // stay "pending" while navigating away
       }

@@ -32,7 +32,7 @@ describe.skipIf(!hasDb)("with a valid session", () => {
   it("all three helpers return the same AuthUser", async () => {
     const { res, email } = await signUp({ name: "Avery Kim" });
     requestCookie = sessionCookie(res);
-    const expected = { id: expect.any(String), email, name: "Avery Kim" };
+    const expected = { id: expect.any(String), email, name: "Avery Kim", image: null };
     expect(await getCurrentUser()).toEqual(expected);
     expect(await requireUser("/teach/abc")).toEqual(expected);
     expect(await requireApiUser()).toEqual(expected);

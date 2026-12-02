@@ -13,7 +13,7 @@ test("a student can teach Pip and reflect on the session", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
 
-  await page.getByRole("link", { name: "New teaching session" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Start teaching" }).click();
   await expect(page).toHaveURL(/\/topics$/);
 
   // Only Derivatives is offered, so there's nothing to filter; the hidden topics aren't listed.
@@ -105,37 +105,24 @@ test("a student can teach Pip and reflect on the session", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Nothing taught yet." })).toBeVisible();
 });
 
-test("the start screen says where your words go, every time, with one way to start", async ({ page }) => {
+test("the start screen has one way to start and points to the data page", async ({ page }) => {
   await page.goto("/learner/derivatives");
-  const card = page.getByTestId("ai-notice");
-  await expect(card.getByRole("heading", { name: "Where your words go" })).toBeVisible();
-  // The card is open: what's sent, what isn't, what Anthropic does, what we keep.
-  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeVisible();
-  await expect(card.getByText(/name, email and account aren.t sent/)).toBeVisible();
-  await expect(card.getByText(/within 30 days/)).toBeVisible();
-  await expect(card.getByText(/delete it from My sessions/)).toBeVisible();
-  await expect(card.getByRole("button")).toHaveCount(1);
-  await expect(card.getByRole("button", { name: "Start teaching Pip" })).toBeVisible();
-  await expect(card).not.toContainText(/offline|demo/i);
-
-  // Full details: the complete explanation, with Anthropic's own pages.
-  await card.getByRole("link", { name: "Full details" }).click();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("button", { name: "Start teaching Pip" })).toBeVisible();
+  await expect(main.getByRole("button")).toHaveCount(1);
+  await expect(main).not.toContainText(/offline|demo/i);
+  // The full "where your words go" explanation is one link away, not repeated here (Week 10 feedback).
+  await expect(main.getByRole("heading", { name: "Where your words go" })).toHaveCount(0);
+  await main.getByRole("link", { name: "Your data and AI" }).click();
   await expect(page).toHaveURL(/\/ai-data$/);
   await expect(page.getByRole("heading", { name: "What we never send" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Anthropic Commercial Terms of Service/ })).toHaveAttribute("href", "https://www.anthropic.com/legal/commercial-terms");
   await expect(page.getByRole("main")).not.toContainText(/offline|your choice/i);
 
-  // After a session, the next start shows the whole notice again (nothing is remembered).
+  // Starting goes straight to the workspace.
   await page.goto("/learner/derivatives");
-  await card.getByRole("button", { name: "Start teaching Pip" }).click();
+  await main.getByRole("button", { name: "Start teaching Pip" }).click();
   await expect(page).toHaveURL(/\/teach\/session_/);
-  await page.goto("/learner/derivatives");
-  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeVisible();
-  await expect(card.getByRole("link", { name: "Full details" })).toBeVisible();
-  // It can be folded down to its one line, which still says where messages go.
-  await card.getByText(/What.s sent, and what isn.t/).click();
-  await expect(card.getByText("Sent to Anthropic", { exact: true })).toBeHidden();
-  await expect(card).toContainText("your messages in this session go to Anthropic");
 });
 
 test("the sessions dashboard shows an empty state for new students", async ({ page }) => {
@@ -156,7 +143,7 @@ test("unknown topics and sessions get friendly not-found states", async ({ page 
   await expect(page.getByRole("heading", { name: /couldn.t find that session/ })).toBeVisible();
 });
 
-test("the notice card and the details page fit a phone screen", async ({ page }) => {
+test("the start screen and the details page fit a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const path of ["/learner/derivatives", "/ai-data"]) {
     await page.goto(path);

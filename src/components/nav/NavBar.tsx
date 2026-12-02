@@ -23,6 +23,10 @@ interface NavBarProps {
 /**
  * The bar itself: a client component only for the active-link underline and
  * the mobile menu. Which links it shows is decided by SiteNav on the server.
+ *
+ * The full bar needs about 1000px for a logged-in student's six links plus the
+ * greeting, so it appears from the `lg` breakpoint; below that (phones and
+ * tablets) the same links live in the menu.
  */
 export function NavBar({ links, loggedIn, control, menuControl }: NavBarProps) {
   const pathname = usePathname();
@@ -38,7 +42,7 @@ export function NavBar({ links, loggedIn, control, menuControl }: NavBarProps) {
     <header className="sticky top-0 z-40 border-b border-line bg-ivory/95">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6" aria-label="Main">
         <Logo />
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-1 lg:flex">
           {links.map((link) => {
             const active = isActive(link.href);
             return (
@@ -59,10 +63,10 @@ export function NavBar({ links, loggedIn, control, menuControl }: NavBarProps) {
             );
           })}
         </ul>
-        <div className="hidden md:flex md:items-center md:gap-3">{control}</div>
+        <div className="hidden lg:flex lg:items-center lg:gap-3">{control}</div>
         <button
           type="button"
-          className="focus-ring grid size-10 place-items-center rounded-lg text-forest hover:bg-sage/60 md:hidden"
+          className="focus-ring grid size-10 place-items-center rounded-lg text-forest hover:bg-sage/60 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -74,7 +78,7 @@ export function NavBar({ links, loggedIn, control, menuControl }: NavBarProps) {
         </button>
       </nav>
       {open && (
-        <div id="mobile-nav" className="border-t border-line bg-ivory px-4 py-3 md:hidden">
+        <div id="mobile-nav" className="border-t border-line bg-ivory px-4 py-3 lg:hidden">
           <ul className="flex flex-col gap-1">
             {links.map((link) => (
               <li key={link.href}>

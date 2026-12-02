@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 
 /** Pages anyone may see. Add a page here ONLY if it shows no student data. */
 // /ai-data: what happens to your data with AI Pip, readable before signing up.
-const PUBLIC_PAGES = new Set(["/", "/about", "/topics", "/login", "/signup", "/ai-data"]);
+// /how-it-works: the landing page's explainer as its own page, for logged-in students too.
+const PUBLIC_PAGES = new Set(["/", "/about", "/topics", "/login", "/signup", "/ai-data", "/how-it-works"]);
 
 const APP_DIR = path.resolve(__dirname, "../../../app");
 

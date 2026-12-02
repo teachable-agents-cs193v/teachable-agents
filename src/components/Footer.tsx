@@ -4,7 +4,7 @@ import { DoodleBookOpen } from "./illustrations/Doodles";
 
 const links = [
   { href: "/topics", label: "Lessons" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
   { href: "/sessions", label: "My sessions" },
   { href: "/ai-data", label: "Your data and AI" },

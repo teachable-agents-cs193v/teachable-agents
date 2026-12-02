@@ -1,5 +1,6 @@
 import { AuthNavControl } from "@/components/auth/AuthNavControl";
 import { LearnerAvatar } from "@/components/LearnerAvatar";
+import { PipSettings } from "@/components/pip/PipSettings";
 import { Button } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { DoodleSprout } from "@/components/illustrations/Doodles";
@@ -8,9 +9,10 @@ import type { AuthUser, TeachingSession } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
 /**
- * The student's account page: who they are logged in as, what they have
- * taught (counts only), and a way to log out. Editing the account is not
- * built yet and the page says so rather than pretending.
+ * The student's account page: who they are logged in as, what they have taught
+ * (counts only), their Pip (hair, outfit, accessory: the one account setting
+ * they can change here), and a way to log out. Name and password changes are
+ * not built yet and the page says so rather than pretending.
  */
 export function ProfileScreen({ user, sessions }: { user: AuthUser; sessions: TeachingSession[] }) {
   const completed = sessions.filter((s) => s.status === "completed");
@@ -22,10 +24,16 @@ export function ProfileScreen({ user, sessions }: { user: AuthUser; sessions: Te
   return (
     <>
       <section className="border-b border-sage bg-mint">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-14 sm:px-6">
-          <Eyebrow>Profile</Eyebrow>
-          <h1 className="type-h1 text-forest">{user.name}</h1>
-          <p className="type-lead text-muted">Your account, and a record of what you have taught Pip.</p>
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-14 sm:px-6">
+          {/* The student's own Pip (from the saved look), beside their name */}
+          <div className="grid size-24 shrink-0 place-items-center rounded-full bg-paper shadow-soft sm:size-28">
+            <LearnerAvatar mood="happy" size={84} label="Your Pip" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <Eyebrow>Profile</Eyebrow>
+            <h1 className="type-h1 text-forest">{user.name}</h1>
+            <p className="type-lead text-muted">Your account, your Pip, and a record of what you have taught Pip.</p>
+          </div>
         </div>
       </section>
 
@@ -78,6 +86,19 @@ export function ProfileScreen({ user, sessions }: { user: AuthUser; sessions: Te
               {sessions.length ? "See my sessions" : "Pick a first lesson"}
             </Button>
           </div>
+        </section>
+
+        <section className="card flex flex-col gap-5 p-6 md:col-span-2" aria-labelledby="pip-title">
+          <div className="flex flex-col gap-1">
+            <h2 id="pip-title" className="type-h3 text-forest">
+              Your Pip
+            </h2>
+            <p className="text-sm text-muted">
+              How Pip looks in your lessons, on any device. A profile setting only: it has nothing to do with what Pip
+              remembers about your lessons.
+            </p>
+          </div>
+          <PipSettings image={user.image} />
         </section>
 
         <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper p-5 md:col-span-2">
