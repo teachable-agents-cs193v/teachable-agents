@@ -1,5 +1,5 @@
 /**
- * The live eval: real pipeline, real Groq models (the systems under test, via the app's own
+ * The live eval: real pipeline, the app's real models (the systems under test, via the app's own
  * modelsFromEnv()), and Claude as the only judge (eval/claudeJudge.ts). Not part of `npm test`.
  * Run it with `npm run eval -- --set=A,B,C,D` (see eval/README.md).
  */
@@ -32,7 +32,7 @@ describe("Protégé AI evals", () => {
       log(`judge: ${JUDGE_MODEL} via Claude Code ${claudeVersion}; tools [${probe.tools.join(", ")}], MCP servers: ${probe.mcpServers.length}`);
       judge = new ClaudeJudge();
     }
-    if (!modelsFromEnv()) throw new Error("The systems under test need LLM_BASE_URL, LLM_API_KEY and LLM_MODEL (see docs/AI_LEARNER.md), e.g. in .env.local.");
+    if (!modelsFromEnv()) throw new Error("The systems under test need the app's model settings (LLM_MODEL, plus ANTHROPIC_API_KEY for a claude-* model or LLM_BASE_URL and LLM_API_KEY otherwise; see docs/AI_LEARNER.md), e.g. in .env.local.");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "options.json"), JSON.stringify(options, null, 1));
     log(`results: ${dir}`);

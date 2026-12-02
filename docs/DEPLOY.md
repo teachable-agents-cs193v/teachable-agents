@@ -97,11 +97,13 @@ Smoke test after the deploy: start a session on the live site, then in the Neon 
    | `BETTER_AUTH_SECRET` | output of step 1 | Mark **Sensitive**. A separate value per environment |
    | `BETTER_AUTH_URL` | `https://<your-production-domain>` | Exact, with no trailing slash |
    | `ENCRYPTION_MASTER_KEY` | output of `openssl rand -base64 32` | Mark **Sensitive**. A separate value per environment; see below |
-   | `LLM_BASE_URL` | `https://api.groq.com/openai/v1` | The AI learner's provider (any OpenAI-compatible API) |
-   | `LLM_API_KEY` | the provider's API key | Mark **Sensitive**. Without it Pip falls back to the scripted learner |
-   | `LLM_MODEL` | `openai/gpt-oss-120b` | Default model for every role |
-   | `LLM_MODEL_ASSESSOR` | `openai/gpt-oss-120b` | Optional. The assessor sees the answer key; keep it on the strong model |
-   | `LLM_MODEL_PIP` | `openai/gpt-oss-20b` | Optional. The note-taker and Pip's reply; a separate quota on Groq |
+   | `ANTHROPIC_API_KEY` | an Anthropic API key (Claude Console) | Mark **Sensitive**. Without it Pip falls back to the scripted learner |
+   | `LLM_MODEL_ASSESSOR` | `claude-haiku-5-5` | The assessor (sees the answer key). A `claude-` name runs on Anthropic's API |
+   | `LLM_MODEL_PIP` | `claude-haiku-5-5` | The note-taker and Pip's reply |
+   | `LLM_MAX_SPEND_USD` | e.g. `5` | Estimated-spend cap per instance (default 5). Model calls fail once it's passed |
+
+   - **Spend:** `LLM_SPEND_LEDGER` (a file that keeps the running total) doesn't persist on Vercel, and each instance counts on its own, so set a monthly **spend limit in the Claude Console**: that's the real cap in production.
+   - **Optional alternative provider:** `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` still configure any OpenAI-compatible API (such as Groq, `https://api.groq.com/openai/v1`) for model names that don't start with `claude-`. Students are told their messages go to Anthropic, so update `src/lib/aiData.ts` before using one.
 
    - **`ENCRYPTION_MASTER_KEY`:** each tier (development, preview, production) needs its own, generated with `openssl rand -base64 32`, with a backup kept outside the repo (for example in the team password manager), because losing it makes the encrypted data unreadable.
    - **Deploy order:** set `ENCRYPTION_MASTER_KEY` in Vercel for each tier **before** any code that calls `encryptField` is deployed to that tier. Otherwise every save fails on the live site.
@@ -134,6 +136,7 @@ Smoke test after the deploy: start a session on the live site, then in the Neon 
 | Pip answers "having trouble thinking" on every message; logs show `column "learner_state" does not exist` or a type error on it | `0004_learner_state.sql` isn't applied. Apply it (after `0003`). |
 | Starting or saving a session fails; logs show `relation "rate_limit_counts" does not exist` | `0005_rate_limits.sql` isn't applied. Apply it. |
 | "You're doing that too often" when starting or saving a session | That student hit the per-user limit (429). It resets when the hour or day window ends; the limits are in `src/lib/rateLimit.ts`. |
-| Pip answers "at capacity" | The provider's rate limit or daily quota (Groq: per account and model). It resets on its own; see docs/AI_LEARNER.md, "Free-tier caveats". |
+| Pip answers "at capacity" | Anthropic's rate limit (per organization). It clears on its own; see docs/AI_LEARNER.md, "Spend and rate limits". |
+| Pip answers "having trouble thinking" on every message; logs show `spend cap of $… reached` | The instance passed `LLM_MAX_SPEND_USD`. Raise it (and check the Claude Console spend limit), then redeploy. |
 | `Could not decrypt …` in the Vercel logs | The value was encrypted with a different `ENCRYPTION_MASTER_KEY`, such as a regenerated or another environment's key. Restore the original key from the backup; never generate a new one over existing data. |
 | `psql: … already exists` while applying the migration | It was applied before. Check the tables with `\dt` instead of re-running it. |

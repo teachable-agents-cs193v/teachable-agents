@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CARD, DETAILS, GROQ_SOURCES, PROVIDER, SOURCES_CHECKED } from "@/lib/aiData";
+import { CARD, DETAILS, PROVIDER_SOURCES, PROVIDER, SOURCES_CHECKED } from "@/lib/aiData";
 
 export const metadata: Metadata = { title: "Your words and AI" };
 
@@ -12,7 +12,7 @@ export default function AiDataPage() {
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-leaf">{CARD.title}</span>
           <h1 className="font-display text-4xl text-forest sm:text-5xl">What happens to what you teach Pip</h1>
           <p className="text-lg leading-relaxed text-muted">
-            Pip&rsquo;s replies are written by AI models that {PROVIDER} runs for us. Here is exactly what goes to{" "}
+            Pip&rsquo;s replies are written by Claude, an AI model that {PROVIDER} runs for us. Here is exactly what goes to{" "}
             {PROVIDER}, what doesn&rsquo;t, and what each of us keeps.
           </p>
         </div>
@@ -39,7 +39,7 @@ export default function AiDataPage() {
           <h2 className="font-display text-xl text-charcoal">{PROVIDER}&rsquo;s own pages</h2>
           <p className="text-sm text-muted">What we say about {PROVIDER} comes from these pages, as we read them on {SOURCES_CHECKED}.</p>
           <ul className="flex flex-col gap-2 text-sm">
-            {GROQ_SOURCES.map((source) => (
+            {PROVIDER_SOURCES.map((source) => (
               <li key={source.href}>
                 <a
                   href={source.href}

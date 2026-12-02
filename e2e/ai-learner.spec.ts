@@ -4,12 +4,14 @@ import { signUpTestStudent } from "../e2e-auth/signIn";
 /**
  * The real AI learner in the browser. Opt-in, because it spends model quota:
  *
- *   E2E_AI_LEARNER=1 LLM_BASE_URL=… LLM_API_KEY=… LLM_MODEL=… npx playwright test ai-learner
+ *   E2E_AI_LEARNER=1 ANTHROPIC_API_KEY=… LLM_MODEL=claude-haiku-5-5 npx playwright test ai-learner
+ *
+ * (or LLM_BASE_URL=… LLM_API_KEY=… LLM_MODEL=… for an OpenAI-compatible provider).
  *
  * Model output varies, so this checks behavior (Pip answers, the session survives
  * a reload, nothing leaks into the browser), not exact wording.
  */
-test.skip(process.env.E2E_AI_LEARNER !== "1", "Set E2E_AI_LEARNER=1 and LLM_* to run against a real model.");
+test.skip(process.env.E2E_AI_LEARNER !== "1", "Set E2E_AI_LEARNER=1 and the model env vars to run against a real model.");
 test.setTimeout(240_000);
 
 test.beforeEach(async ({ page, baseURL }) => signUpTestStudent(page, baseURL));

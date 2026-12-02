@@ -116,7 +116,7 @@ test("the start screen has one way to start and points to the data page", async 
   await main.getByRole("link", { name: "Your data and AI" }).click();
   await expect(page).toHaveURL(/\/ai-data$/);
   await expect(page.getByRole("heading", { name: "What we never send" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Groq Services Agreement/ })).toHaveAttribute("href", "https://console.groq.com/docs/legal/services-agreement");
+  await expect(page.getByRole("link", { name: /Anthropic Commercial Terms of Service/ })).toHaveAttribute("href", "https://www.anthropic.com/legal/commercial-terms");
   await expect(page.getByRole("main")).not.toContainText(/offline|your choice/i);
 
   // Starting goes straight to the workspace.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAssessment, createNotebook, MAX_BELIEFS, pipView, recordVoiced, sanitizeMove, studentView } from "../notebook";
+import { applyAssessment, createNotebook, MAX_BELIEFS, OPEN_HOLD_TURNS, pipView, recordVoiced, sanitizeMove, studentView } from "../notebook";
 import { probabilityPack as pack } from "../packs/probability";
 import type { Assessment } from "../types";
 
@@ -140,7 +140,9 @@ describe("revising what the student taught", () => {
     expect(second.notebook.beliefs.find((b) => b.id === old.id)!.status).toBe("corrected");
     // A starting misconception can't be "revised" away; it needs a real correction.
     expect(second.notebook.beliefs.find((b) => b.misconceptionId === MISC)!.status).toBe("misconception");
-    expect(second.assessment.moveTarget).toBeNull();
+    // Pip applies the new version, never the one taken back.
+    const replacement = second.notebook.beliefs.find((b) => b.statement === "x^5 becomes 5x^4.")!;
+    expect(second.assessment.moveTarget).toBe(replacement.id);
   });
 });
 
@@ -151,16 +153,57 @@ describe("sanitizeMove", () => {
   });
 
   it("points voice_misconception at an unvoiced active misconception when the target is invalid", () => {
-    const nb = recordVoiced(createNotebook(pack), pack.misconceptions[0].id);
+    // The voiced one is already corrected, so Pip may bring up the next.
+    const voiced = recordVoiced(createNotebook(pack), pack.misconceptions[0].id);
+    const nb = { ...voiced, beliefs: voiced.beliefs.map((b) => (b.misconceptionId === pack.misconceptions[0].id ? { ...b, status: "corrected" as const } : b)) };
     const a = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: "nonsense" }), nb);
     expect(a.moveTarget).toBe(pack.misconceptions[1].id);
   });
 
-  it("falls back to asking for an example when no misconception is left", () => {
+  it("falls back to asking to be taught when no misconception is left and nothing was taught", () => {
     let nb = createNotebook(pack);
     nb = { ...nb, beliefs: nb.beliefs.map((b) => ({ ...b, status: "corrected" as const })) };
     const a = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: MISC }), nb);
-    expect([a.move, a.moveTarget]).toEqual(["ask_for_example", null]);
+    expect([a.move, a.moveTarget]).toEqual(["ask_to_learn", null]);
+  });
+
+  it("says it doesn't know either whenever the assessor finds the student doesn't know and taught nothing", () => {
+    const nb = { ...createNotebook(pack), moves: ["voice_misconception"] as Assessment["move"][] };
+    const a = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: MISC, studentDoesNotKnow: true }), nb);
+    expect([a.move, a.moveTarget]).toEqual(["both_stuck", null]);
+    // Not when they also taught something in the same message.
+    const claim = { pipStatement: "I think it's 2x", conceptId: null, correctness: "unclear" as const, explained: false };
+    expect(sanitizeMove(assessment({ move: "ask_why", studentDoesNotKnow: true, claims: [claim] }), nb).move).not.toBe("both_stuck");
+  });
+
+  it("doesn't summarize before anything was taught: voices one belief instead", () => {
+    const a = sanitizeMove(assessment({ move: "summarize_back" }), createNotebook(pack));
+    expect(a.move).toBe("voice_misconception");
+  });
+
+  it("lets the next misconception come up once the open one has gone uncorrected for OPEN_HOLD_TURNS moves", () => {
+    const base = createNotebook(pack);
+    const other = pack.misconceptions.find((m) => m.id !== MISC)!.id;
+    const moves = (n: number) => ["voice_misconception", ...Array(n).fill("ask_to_learn")] as Assessment["move"][];
+    const voiced = { ...base, voicedMisconceptionIds: [MISC] };
+    // Still within the hold: Pip stays on the open one.
+    expect(sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), { ...voiced, moves: moves(OPEN_HOLD_TURNS - 1) }).move).toBe("ask_to_learn");
+    // Hold expired: the next one may come up, so Pip doesn't restate the first forever.
+    const after = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), { ...voiced, moves: moves(OPEN_HOLD_TURNS) });
+    expect([after.move, after.moveTarget]).toEqual(["voice_misconception", other]);
+  });
+
+  it("keeps one open misconception at a time: no new one until the voiced one is corrected", () => {
+    const base = createNotebook(pack);
+    const other = pack.misconceptions.find((m) => m.id !== MISC)!.id;
+    // Voiced turns ago, still held, other moves since: Pip stays on it.
+    const nb = { ...base, voicedMisconceptionIds: [MISC], moves: ["voice_misconception", "ask_to_learn", "push_back"] as Assessment["move"][] };
+    const a = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), nb);
+    expect([a.move, a.moveTarget]).toEqual(["ask_to_learn", MISC]);
+    // Once the student has corrected it, Pip may bring up the next one.
+    const fixed = { ...nb, beliefs: nb.beliefs.map((b) => (b.misconceptionId === MISC ? { ...b, status: "corrected" as const } : b)) };
+    const b = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), fixed);
+    expect([b.move, b.moveTarget]).toEqual(["voice_misconception", other]);
   });
 
   it("doesn't ask why twice in a row: tries what was taught, or says it's lost", () => {

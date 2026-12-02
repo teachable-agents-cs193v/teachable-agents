@@ -76,7 +76,7 @@ Students sign up with a name, email and password, then log in and out. The teach
    - `BETTER_AUTH_SECRET`: generate one with `openssl rand -base64 32`
    - `BETTER_AUTH_URL`: `http://localhost:3000`
    - `ENCRYPTION_MASTER_KEY`: generate one with `openssl rand -base64 32` (sessions can't be saved without it)
-   - Optional, for the AI learner: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (and `LLM_MODEL_ASSESSOR` / `LLM_MODEL_PIP`); see [docs/AI_LEARNER.md](docs/AI_LEARNER.md). Without them the scripted learner answers.
+   - Optional, for the AI learner: `ANTHROPIC_API_KEY`, `LLM_MODEL_ASSESSOR=claude-haiku-5-5`, `LLM_MODEL_PIP=claude-haiku-5-5` and `LLM_MAX_SPEND_USD` (optionally `LLM_SPEND_LEDGER`); see [docs/AI_LEARNER.md](docs/AI_LEARNER.md). Without them the scripted learner answers.
 3. Create the tables, in order:
    ```
    psql "<your-database-url>" -1 -v ON_ERROR_STOP=1 -f db/migrations/0001_auth.sql
@@ -193,9 +193,9 @@ The UI never talks to a model or a database directly. Each concern has one inter
 
 ### Chase · AI learner
 
-**Pip is now an AI learner.** See [`docs/AI_LEARNER.md`](docs/AI_LEARNER.md) for setup (a free Groq key in `.env.local`), how a turn works, and `npm run eval`. Without a key, the scripted learner described below still runs. Chase also built the learner's panels in the workspace and the reflection page (`src/components/learning/`): what Pip believes, the misconception tracker, flags, the progress strip and the review.
+**Pip is now an AI learner.** See [`docs/AI_LEARNER.md`](docs/AI_LEARNER.md) for setup (an Anthropic API key in `.env.local`), how a turn works, and `npm run eval`. Without a key, the scripted learner described below still runs. Chase also built the learner's panels in the workspace and the reflection page (`src/components/learning/`): what Pip believes, the misconception tracker, flags, the progress strip and the review.
 
-- Which learner answers is chosen on the server, in `learnerTurn()` (`src/lib/learner/teachable/server.ts`): the AI learner when `LLM_*` is set and the topic has a pack, otherwise the scripted learner (`LearnerAdapter` in `src/lib/learner/adapter.ts`). The browser only calls `POST /api/sessions/[id]/turn` through `postTurn()`; the API key never leaves the server.
+- Which learner answers is chosen on the server, in `learnerTurn()` (`src/lib/learner/teachable/server.ts`): the AI learner when its model settings (`ANTHROPIC_API_KEY` and `LLM_MODEL_*`) are set and the topic has a pack, otherwise the scripted learner (`LearnerAdapter` in `src/lib/learner/adapter.ts`). The browser only calls `POST /api/sessions/[id]/turn` through `postTurn()`; the API key never leaves the server.
 - The workspace says which learner is running ("AI learner" or "Demo mode"), and the line under the message box says where messages go.
 - Pip's beliefs, progress and review come from `GET /api/sessions/[id]/pip`, `/progress` and `/review`, shaped for students (no answer-key text). See [`docs/AI_LEARNER.md`](docs/AI_LEARNER.md) for the shapes and the components that show them.
 

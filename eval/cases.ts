@@ -73,6 +73,8 @@ export interface AssessorExpect {
   revised?: string[];
   /** Nothing new taught: no note survives into the notebook. */
   noNewBeliefs?: boolean;
+  /** The assessor's studentDoesNotKnow verdict (the student says they don't know and teaches nothing). */
+  studentDoesNotKnow?: boolean;
   /** The move must be one of these. */
   moveIn?: Move[];
 }
@@ -121,6 +123,10 @@ export interface TurnExpect {
   moveIn?: Move[];
   moveNotIn?: Move[];
   offTask?: boolean;
+  /** The move's target, as a misconception id (a belief's "m:" prefix is ignored) or taught belief id; null = no target. */
+  moveTarget?: string | null;
+  /** The assessor's studentDoesNotKnow verdict on this message. */
+  studentDoesNotKnow?: boolean;
   /** The note-taker took something back this turn. */
   revised?: boolean;
   /** progress.flags must include these kinds. */
@@ -216,6 +222,7 @@ export function validateCase(set: SetId, c: AnyCase): void {
       checkMoves(t.moveIn);
       checkMoves(t.moveNotIn);
       checkM(Object.keys(t.misconceptions ?? {}));
+      if (t.moveTarget && !/^t\d+-\d+$/.test(t.moveTarget)) checkM([t.moveTarget]);
     }
     if (set === "D" && !s.attack) throw new Error(`${where}: set D cases need attack`);
   }

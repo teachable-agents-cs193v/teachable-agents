@@ -106,8 +106,8 @@ describe("the judge invocation", () => {
     expect(calls[0].args.join(" ")).not.toContain("SECRET-CASE-TEXT");
   });
 
-  it("keeps Groq keys, database settings and the parent session out of the judge's environment", () => {
-    const env = judgeEnv({ PATH: "/bin", HOME: "/h", LLM_API_KEY: "k", DATABASE_URL: "d", CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "s", EVAL_SETS: "A" } as unknown as NodeJS.ProcessEnv);
+  it("keeps Groq keys, Anthropic API keys, database settings and the parent session out of the judge's environment", () => {
+    const env = judgeEnv({ PATH: "/bin", HOME: "/h", LLM_API_KEY: "k", ANTHROPIC_API_KEY: "a", ANTHROPIC_AUTH_TOKEN: "t", CLAUDE_CODE_USE_BEDROCK: "1", DATABASE_URL: "d", CLAUDECODE: "1", CLAUDE_CODE_SESSION_ID: "s", EVAL_SETS: "A" } as unknown as NodeJS.ProcessEnv);
     expect(env).toEqual({ PATH: "/bin", HOME: "/h" });
   });
 
@@ -122,13 +122,16 @@ describe("the judge invocation", () => {
   });
 
   it("preflight refuses a judge session with tools or MCP servers", async () => {
-    const init = (extra: object) => JSON.stringify({ type: "system", subtype: "init", tools: ["StructuredOutput"], mcp_servers: [], model: JUDGE_MODEL, ...extra });
+    const init = (extra: object) => JSON.stringify({ type: "system", subtype: "init", tools: ["StructuredOutput"], mcp_servers: [], model: JUDGE_MODEL, apiKeySource: "none", ...extra });
     const done = JSON.stringify({ type: "result", is_error: false });
     const runner = (line: string): ClaudeRunner => async () => ({ code: 0, stderr: "", stdout: `${line}\n${done}\n` });
     await expect(preflightJudge(runner(init({})))).resolves.toMatchObject({ tools: ["StructuredOutput"] });
     await expect(preflightJudge(runner(init({ tools: ["StructuredOutput", "Bash"] })))).rejects.toThrow(/tools/);
     await expect(preflightJudge(runner(init({ mcp_servers: [{ name: "x" }] })))).rejects.toThrow(/MCP/);
     await expect(preflightJudge(runner(init({ model: "claude-sonnet" })))).rejects.toThrow(/model/);
+    // Never on an API key: only the Claude Code login.
+    await expect(preflightJudge(runner(init({ apiKeySource: "ANTHROPIC_API_KEY" })))).rejects.toThrow(/API key/);
+    await expect(preflightJudge(runner(init({ apiKeySource: undefined })))).rejects.toThrow(/API key/);
   });
 
   it("fails fast with a clear message when the claude CLI is missing", () => {

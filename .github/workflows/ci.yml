@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+# Actions are pinned to full commit hashes (a tag can be moved; a hash can't), with the
+# version in a comment. To update one, look up the new release's commit hash.
+
 # A new push to the same PR or branch cancels the run it makes outdated.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,10 +26,10 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24 # TODO(#20): read from .nvmrc once the Node version is declared
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -41,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # Downloads gitleaks and verifies its checksum (see .githooks/install.sh).

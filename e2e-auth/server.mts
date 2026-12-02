@@ -122,7 +122,7 @@ try {
       // Browser tests use the scripted Pip, even if .env.local has a model key
       // (env vars set here win over .env.local). E2E_AI_LEARNER=1 opts in to the
       // real model for e2e/ai-learner.spec.ts.
-      ...(process.env.E2E_AI_LEARNER === "1" ? {} : { LLM_API_KEY: "" }),
+      ...(process.env.E2E_AI_LEARNER === "1" ? {} : { LLM_API_KEY: "", ANTHROPIC_API_KEY: "" }),
       // playwright.learning.config.ts: the AI learner, answered by a local fake model.
       ...(fakeLlm
         ? {

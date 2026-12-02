@@ -195,7 +195,7 @@ describe.skipIf(!hasDb)("GET /api/sessions/[id]/review", () => {
     expect(res.status).toBe(200);
     const review = res.body.review as LearningReview;
     expect(review.metrics).toMatchObject({
-      misconceptions: { total: 3, voiced: 1, corrected: 1, stillHeld: 2 },
+      misconceptions: { total: 4, voiced: 1, corrected: 1, stillHeld: 3 },
       correctness: { correct: 1, incorrect: 1, partly: 0, unclear: 0 },
       teaching: { claims: 2, explained: 1, asserted: 1 },
       offTaskTurns: 0,
@@ -204,6 +204,7 @@ describe.skipIf(!hasDb)("GET /api/sessions/[id]/review", () => {
       [`m:${VOICED}`, "corrected", true],
       [`m:${SILENT}`, "still_held", false],
       ["m:exp-as-power", "still_held", false],
+      ["m:slope-between-two-points", "still_held", false],
     ]);
     expect(review.misconceptions[0]).toMatchObject({ label: "The derivative of a product is the product of the derivatives", turnsToCorrect: 1 });
     expect(review.misconceptions[1].attempts).toEqual([{ turn: 0, targeted: false, explained: false, accepted: false }]);

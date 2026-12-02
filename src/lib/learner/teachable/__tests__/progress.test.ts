@@ -57,6 +57,18 @@ const session = () =>
     verdict({ offTask: true, move: "redirect" }),
   ]);
 
+describe("review of a session saved before the pack gained a misconception", () => {
+  it("lists only the misconceptions that session's notebook has, never one Pip never held", () => {
+    const state = initialState(pack);
+    // An older session: its notebook was created before SILENT was in the pack.
+    const old: TeachableState = { ...state, notebook: { ...state.notebook, beliefs: state.notebook.beliefs.filter((b) => b.misconceptionId !== SILENT) } };
+    const ids = buildReview(old, pack).misconceptions.map((m) => m.id);
+    expect(ids).not.toContain(`m:${SILENT}`);
+    expect(ids).toContain(`m:${VOICED}`);
+    expect(ids).toHaveLength(pack.misconceptions.length - 1);
+  });
+});
+
 describe("buildProgress (during the session)", () => {
   it("counts beliefs, explained vs asserted teaching, and misconception progress", async () => {
     const progress = buildProgress(await session());

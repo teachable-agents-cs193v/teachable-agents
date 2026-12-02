@@ -22,7 +22,7 @@ test("a student sees Pip's beliefs and misconceptions change, then reviews the s
   await expect(page).toHaveURL(/\/teach\/session_/);
   const log = page.getByRole("log");
   await expect(log.locator("[data-role=learner]").first()).toContainText("Fake Pip reply");
-  await expect(page.getByTestId("data-line")).toContainText("your messages in this session go to Groq");
+  await expect(page.getByTestId("data-line")).toContainText("your messages in this session go to Anthropic");
 
   const beliefs = visible(page, "pip-beliefs");
   const tracker = visible(page, "misconception-tracker");
@@ -78,9 +78,9 @@ test("a student sees Pip's beliefs and misconceptions change, then reviews the s
 
   const review = page.getByTestId("learning-review");
   await expect(review).toBeVisible();
-  await expect(review).toContainText("1 of 3");
+  await expect(review).toContainText("1 of 4");
   await expect(review.locator("[data-outcome=corrected]")).toContainText("The derivative of a product is the product of the derivatives");
-  await expect(review.locator("[data-outcome=still_held]")).toHaveCount(2);
+  await expect(review.locator("[data-outcome=still_held]")).toHaveCount(3);
   await expect(review.locator("[data-correctness=correct]")).toHaveCount(2);
   await review.getByText("Message by message").click();
   await expect(review).toContainText("Pip changed its mind");
