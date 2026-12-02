@@ -5,7 +5,12 @@
  * Spend is capped. Every call's cost is estimated from its token usage and added to a running total;
  * once the total passes LLM_MAX_SPEND_USD, calls fail with a non-retryable error instead of spending
  * more. With LLM_SPEND_LEDGER set to a file path, the total is kept in that file, so the cap holds
- * across restarts and across separate test runs.
+ * across restarts and across separate test runs. The ledger is written atomically (temp file, then
+ * rename); a ledger that exists but can't be read counts as at the cap, so a bad file never resets spend.
+ *
+ * Retries, in one place each: the SDK retries connection errors, 429s and 5xx (maxRetries: 2); this
+ * class retries only a reply that isn't valid JSON (up to twice). Every error it throws is
+ * non-retryable, so pipeline.ts's callJson doesn't multiply the attempts.
  */
 
 import fs from "node:fs";
@@ -20,6 +25,9 @@ const PRICES: Record<string, { input: number; output: number; cacheRead: number 
 
 export const isClaudeModel = (model: string) => /^claude-/.test(model);
 
+/** True when the model has a price in PRICES, which ClaudeModel needs to cap spend. */
+export const hasClaudePrice = (model: string) => Object.hasOwn(PRICES, model);
+
 export interface ClaudeConfig {
   model: string;
   apiKey?: string;
@@ -27,25 +35,54 @@ export interface ClaudeConfig {
   maxSpendUsd?: number;
   /** File that keeps the running total across processes (default: LLM_SPEND_LEDGER, else none). */
   ledgerPath?: string;
+  /** For tests: a client with the same `beta.messages.create` as the SDK's. */
+  client?: Anthropic;
 }
+
+/** A reply that isn't JSON: the only failure ClaudeModel retries itself. */
+class BadJsonError extends LlmError {}
 
 /** Running estimated spend for this process when no ledger file is used. */
 let processSpend = 0;
 
-function readSpend(ledger: string | undefined): number {
+/** Spend so far. No ledger file yet = 0; a ledger that can't be read or parsed = Infinity (at the cap). */
+export function readSpend(ledger: string | undefined): number {
   if (!ledger) return processSpend;
+  let text: string;
   try {
-    return Number(JSON.parse(fs.readFileSync(ledger, "utf8")).usd) || 0;
+    text = fs.readFileSync(ledger, "utf8");
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? 0 : Infinity;
+  }
+  try {
+    const usd = Number(JSON.parse(text).usd);
+    return Number.isFinite(usd) && usd >= 0 ? usd : Infinity;
   } catch {
-    return 0;
+    return Infinity;
   }
 }
 
-function addSpend(ledger: string | undefined, usd: number): number {
+/** Adds to the total. Never throws: the call has already been paid for, so a failed write is logged. */
+function addSpend(ledger: string | undefined, usd: number): void {
+  if (!ledger) {
+    processSpend += usd;
+    return;
+  }
   const total = readSpend(ledger) + usd;
-  if (ledger) fs.writeFileSync(ledger, JSON.stringify({ usd: total }));
-  else processSpend = total;
-  return total;
+  try {
+    const tmp = `${ledger}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ usd: total }));
+    fs.renameSync(tmp, ledger);
+  } catch (error) {
+    console.error(`[claude] could not write the spend ledger ${ledger}: ${(error as Error).message}`);
+  }
+}
+
+/** LLM_MAX_SPEND_USD as a number (0 is allowed: it turns spending off), else 5. */
+function capFromEnv(): number {
+  const raw = process.env.LLM_MAX_SPEND_USD?.trim();
+  const value = raw ? Number(raw) : NaN;
+  return Number.isFinite(value) && value >= 0 ? value : 5;
 }
 
 export class ClaudeModel implements JsonModel {
@@ -59,8 +96,8 @@ export class ClaudeModel implements JsonModel {
   constructor(config: ClaudeConfig) {
     if (!PRICES[config.model]) throw new Error(`No price known for ${config.model}; add it to PRICES before using it.`);
     this.name = config.model;
-    this.client = new Anthropic({ apiKey: config.apiKey ?? process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 });
-    this.cap = config.maxSpendUsd ?? (Number(process.env.LLM_MAX_SPEND_USD) || 5);
+    this.client = config.client ?? new Anthropic({ apiKey: config.apiKey ?? process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 });
+    this.cap = config.maxSpendUsd ?? capFromEnv();
     this.ledger = config.ledgerPath ?? (process.env.LLM_SPEND_LEDGER || undefined);
   }
 
@@ -70,12 +107,15 @@ export class ClaudeModel implements JsonModel {
   }
 
   async completeJson(messages: ChatTurn[], options: JsonCallOptions): Promise<unknown> {
-    // A reply that isn't JSON (rare) is retried here, up to twice; other failures go up at once.
+    // Only a reply that isn't JSON is retried here, up to twice. Everything thrown is non-retryable,
+    // so callJson in pipeline.ts doesn't add attempts on top (the SDK already retried the transport).
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.once(messages, options);
       } catch (error) {
-        if (!(error instanceof LlmError) || !error.retryable || attempt >= 2) throw error;
+        if (error instanceof BadJsonError && attempt < 2) continue;
+        if (error instanceof BadJsonError) throw new LlmError(error.message, false);
+        throw error;
       }
     }
   }
@@ -104,11 +144,14 @@ export class ClaudeModel implements JsonModel {
     } catch (error) {
       if (error instanceof Anthropic.RateLimitError) {
         // Same shape as llm.ts's 429, so /turn shows the "at capacity" message with the wait when known.
+        // The message carries "(retry after Ns)" like llm.ts's, which eval/pacedModel.ts reads.
         const seconds = Number(error.headers?.get("retry-after"));
-        throw new LlmError(`${options.label}: provider returned 429`, false, { kind: "rate_limited", ...(Number.isFinite(seconds) && seconds > 0 ? { retryAfterSeconds: seconds } : {}) });
+        const known = Number.isFinite(seconds) && seconds > 0;
+        throw new LlmError(`${options.label}: provider returned 429${known ? ` (retry after ${seconds}s)` : ""}`, false, { kind: "rate_limited", ...(known ? { retryAfterSeconds: seconds } : {}) });
       }
       if (error instanceof Anthropic.InternalServerError || error instanceof Anthropic.APIConnectionError) {
-        throw new LlmError(`${options.label}: provider unavailable (${error.constructor.name})`, true);
+        // The SDK has already retried these (maxRetries: 2).
+        throw new LlmError(`${options.label}: provider unavailable (${error.constructor.name})`, false);
       }
       if (error instanceof Anthropic.APIError) throw new LlmError(`${options.label}: provider returned ${error.status}`, false);
       throw error;
@@ -127,9 +170,10 @@ export class ClaudeModel implements JsonModel {
     used.usd += usd;
 
     if (response.stop_reason === "refusal") throw new LlmError(`${options.label}: the model declined`, false);
-    if (response.stop_reason === "max_tokens") throw new LlmError(`${options.label}: response hit max_tokens`, true);
+    // The same prompt would most likely hit max_tokens again: don't pay to retry it.
+    if (response.stop_reason === "max_tokens") throw new LlmError(`${options.label}: response hit max_tokens`, false);
     const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    if (!text.trim()) throw new LlmError(`${options.label}: empty response`, true);
+    if (!text.trim()) throw new BadJsonError(`${options.label}: empty response`, true);
     try {
       return JSON.parse(stripFences(text));
     } catch {
@@ -143,7 +187,7 @@ export class ClaudeModel implements JsonModel {
       }
       // For debugging only: where to append replies that weren't JSON (off unless set).
       if (process.env.LLM_BAD_JSON_LOG) fs.appendFileSync(process.env.LLM_BAD_JSON_LOG, `--- ${options.label} (${response.stop_reason})\n${text}\n`);
-      throw new LlmError(`${options.label}: response was not valid JSON`, true);
+      throw new BadJsonError(`${options.label}: response was not valid JSON`, true);
     }
   }
 }

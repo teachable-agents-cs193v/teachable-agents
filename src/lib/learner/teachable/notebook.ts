@@ -125,6 +125,9 @@ export function applyAssessment(
  * This never reinterprets what was said; it only fixes ids and states that
  * don't line up (e.g. "voice a misconception" that's already been corrected).
  */
+/** How many of Pip's moves an uncorrected voiced misconception holds off the next one. */
+export const OPEN_HOLD_TURNS = 4;
+
 export function sanitizeMove(assessment: Assessment, notebook: Notebook): Assessment {
   let move: Move = (MOVES as readonly string[]).includes(assessment.move) ? assessment.move : "admit_confusion";
   let moveTarget = assessment.moveTarget;
@@ -188,8 +191,11 @@ export function sanitizeMove(assessment: Assessment, notebook: Notebook): Assess
   // One open misconception at a time: once Pip has said one out loud, it doesn't bring up another
   // until the student has corrected it. Until then Pip stays on that one (state only: which
   // misconceptions were voiced and whether they are still held).
+  // The hold expires after OPEN_HOLD_TURNS of Pip's moves since it last voiced one, so an uncorrected
+  // misconception can't keep the others from ever coming up.
   const open = notebook.voicedMisconceptionIds.filter((id) => notebook.beliefs.some((b) => b.misconceptionId === id && b.status === "misconception"));
-  if (move === "voice_misconception" && open.length > 0) {
+  const sinceVoiced = notebook.moves.length - 1 - notebook.moves.lastIndexOf("voice_misconception");
+  if (move === "voice_misconception" && open.length > 0 && sinceVoiced < OPEN_HOLD_TURNS) {
     move = "ask_to_learn";
     moveTarget = open.at(-1)!;
   }

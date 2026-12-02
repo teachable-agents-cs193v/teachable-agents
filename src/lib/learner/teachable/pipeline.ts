@@ -328,14 +328,15 @@ export async function replyFromServer(args: { pack: TopicPack; assessed: Assesse
 
 /**
  * The statement the reply is about. For try_to_apply on something just taught, every belief from
- * that same student message (by its evidence index), so Pip applies the whole idea the student gave
+ * that same student message (by the message it was taught in, evidence[0]), so Pip applies the whole idea the student gave
  * (e.g. "not f'g'" and "it's f'g + fg'"), not just the first note. State only, no language.
  */
 function targetText(assessed: Assessed, target: Notebook["beliefs"][number] | undefined): string | null {
   if (!target) return null;
   if (assessed.move !== "try_to_apply" || target.source !== "taught") return target.statement;
-  const turn = target.evidence.at(-1);
-  const same = assessed.replyNotebook.beliefs.filter((b) => b.source === "taught" && b.status !== "corrected" && b.evidence.at(-1) === turn);
+  // evidence[0] is the message a belief was taught in (later messages that explain it are appended).
+  const turn = target.evidence[0];
+  const same = assessed.replyNotebook.beliefs.filter((b) => b.source === "taught" && b.status !== "corrected" && b.evidence[0] === turn);
   return same.length > 1 ? same.map((b) => b.statement).join(" / ") : target.statement;
 }
 

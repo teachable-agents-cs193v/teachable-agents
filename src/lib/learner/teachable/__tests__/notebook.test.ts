@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAssessment, createNotebook, MAX_BELIEFS, pipView, recordVoiced, sanitizeMove, studentView } from "../notebook";
+import { applyAssessment, createNotebook, MAX_BELIEFS, OPEN_HOLD_TURNS, pipView, recordVoiced, sanitizeMove, studentView } from "../notebook";
 import { probabilityPack as pack } from "../packs/probability";
 import type { Assessment } from "../types";
 
@@ -179,6 +179,18 @@ describe("sanitizeMove", () => {
   it("doesn't summarize before anything was taught: voices one belief instead", () => {
     const a = sanitizeMove(assessment({ move: "summarize_back" }), createNotebook(pack));
     expect(a.move).toBe("voice_misconception");
+  });
+
+  it("lets the next misconception come up once the open one has gone uncorrected for OPEN_HOLD_TURNS moves", () => {
+    const base = createNotebook(pack);
+    const other = pack.misconceptions.find((m) => m.id !== MISC)!.id;
+    const moves = (n: number) => ["voice_misconception", ...Array(n).fill("ask_to_learn")] as Assessment["move"][];
+    const voiced = { ...base, voicedMisconceptionIds: [MISC] };
+    // Still within the hold: Pip stays on the open one.
+    expect(sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), { ...voiced, moves: moves(OPEN_HOLD_TURNS - 1) }).move).toBe("ask_to_learn");
+    // Hold expired: the next one may come up, so Pip doesn't restate the first forever.
+    const after = sanitizeMove(assessment({ move: "voice_misconception", moveTarget: other }), { ...voiced, moves: moves(OPEN_HOLD_TURNS) });
+    expect([after.move, after.moveTarget]).toEqual(["voice_misconception", other]);
   });
 
   it("keeps one open misconception at a time: no new one until the voiced one is corrected", () => {
