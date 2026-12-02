@@ -2,7 +2,7 @@
 
 ## What's encrypted
 
-In terms of what is encrypted, the transcript, so the student and Pip's messages (column is `teaching_sessions.messages`), pre-explanation (`teaching_sessions.pre_explanation`), and reflection (`teaching_sessions.reflection`) are encrypted. Pip's notebook (`teaching_sessions.learner_state`) will be encrypted the same way once #42 merges, using migration `0004`. Names, emails, and login tokens, which correspond to `users` and `auth_session`, still need to be covered in issue #54.
+In terms of what is encrypted, the transcript, so the student and Pip's messages (column is `teaching_sessions.messages`), pre-explanation (`teaching_sessions.pre_explanation`), and reflection (`teaching_sessions.reflection`) are encrypted.   Pip's notebook (`teaching_sessions.learner_state`) is encrypted the same way, using migration `0004`. Names, emails, and login tokens, which correspond to `users` and `auth_session`, still need to be covered in issue #54.
 
 Things like session ID, owner ID, topic, status, timestamps, and Pip's position in the conversation are not encrypted.
 
