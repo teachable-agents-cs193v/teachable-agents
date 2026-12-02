@@ -12,7 +12,7 @@ Moreover, students' messages to Pip are limited to 1,500 characters and the AI A
 
 ## Limitations
 
-A current limitation is that we don't have an application-wide daily limit; our controls are per user so including this can help ensure that we don’t go over the API plan or have excessive costs. 
+Our rate limits are per user and the only application-wide cap is the provider's spend limit, so many users together could still reach it so including this can help ensure that we don’t go over the API plan or have excessive costs. 
 
 ## Relevant Pull Requests
 - [PR #79: Session rate limiting](https://github.com/teachable-agents-cs193v/teachable-agents/pull/79)
