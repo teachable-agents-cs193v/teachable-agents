@@ -15,13 +15,13 @@ Findings marked **[#42]** were in #42's code, which was unmerged at the time of 
 |---|---|---|---|---|
 | 1 | High | Account data (name, email, session tokens) is stored as plaintext | `db/migrations/0001_auth.sql` | **Exception documented** in ENCRYPTION.md (#69); #54 closed |
 | 2 | High **[#42]** | No per-user limit on AI learner turns | `src/app/api/sessions/[id]/turn/route.ts` | **Fixed** by #80 (#55) |
-| 3 | Medium | No security headers | `next.config.ts` | **Fixed** by #83 (#56); full CSP is future work (#84) |
+| 3 | Medium | No security headers | `next.config.ts` | **Fixed** by #83 (#56); full CSP deferred (#84, closed as out of scope for this quarter) |
 | 4 | Medium **[#42]** | Answer keys and `llm.ts` aren't marked `server-only` | `src/lib/learner/teachable/` | **Open** (#57); now also `claude.ts` |
 | 5 | Medium | The browser can rewrite the whole transcript and reopen sessions | `src/lib/persistence/server.ts` | **Fixed** by #42 |
 | 6 | Low | No rate limit on `/api/sessions` | `src/app/api/sessions/` | **Fixed** by #79 (#58) |
-| 7 | Medium (privacy) **[#42]** | Student messages go to the AI provider (Groq when audited, now Anthropic); retention not verified | `src/lib/learner/teachable/claude.ts` | **Terms checked** for Anthropic (2026-11-30); Zero Data Retention off; #59 still open |
+| 7 | Medium (privacy) **[#42]** | Student messages go to the AI provider (Groq when audited, now Anthropic); retention not verified | `src/lib/learner/teachable/claude.ts` | **Terms checked** for Anthropic (2026-11-30); Zero Data Retention off; #59 closed (no longer applies after #81) |
 | 8 | Low | Production deploy of encryption not verified | Vercel, Neon | **Verified**; #60 closed |
-| 9 | Low | Key checked lazily; one bad row hides the whole list | `fieldEncryption.ts`, `server.ts` | **Fixed** by #83 (#53) and #63 (#52); follow-ups in #92 |
+| 9 | Low | Key checked lazily; one bad row hides the whole list | `fieldEncryption.ts`, `server.ts` | **Fixed** by #83 (#53) and #63 (#52); follow-ups deferred (#92, closed as out of scope for this quarter) |
 | 10 | Low | `npm audit` issues in development tools | `package-lock.json` | **Partly**: the critical one is fixed in #93 (open); 7 moderate deferred (#61) |
 | 11 | Info | GitHub Actions pinned to tags, not commit hashes | `.github/workflows/ci.yml` | **Fixed** by #82 |
 | 12 | Info **[#42]** | New environment variables, including browser-visible flags | `.env.example` | Note only; list grew with #81 |
@@ -65,7 +65,7 @@ Severity is judged for this app: a student-facing teaching tool with open signup
   - Start with `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin` and a restrictive `Permissions-Policy`.
   - Then add a stricter CSP (`default-src 'self'` plus what Next needs), tested in development and against a production build.
 - **Tracked in:** #56.
-- **Status (2026-12-03):** **fixed** by #83: every route now sends `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` (`next.config.ts`). A full CSP is future work, tracked in #84.
+- **Status (2026-12-03):** **fixed** by #83: every route now sends `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` (`next.config.ts`). A full CSP was deferred: #84 is closed as out of scope for this quarter.
 
 ### 4. Answer keys and `llm.ts` aren't marked `server-only` (Medium) [#42]
 
@@ -98,7 +98,7 @@ Severity is judged for this app: a student-facing teaching tool with open signup
 - **Suggested fix:** check how long Groq keeps API data, whether it trains on it, whether zero-retention can be turned on, and where data is processed. Then update `/ai-data`, `AI-CONSENT.md` and this file, with a link to Groq's policy and the date checked.
 - **Tracked in:** #59.
 - **Note (2026-11-30):** student messages now go to Anthropic's API, not Groq. Anthropic's terms were checked on 2026-11-30 and `/ai-data`, `src/lib/aiData.ts` and `AI-CONSENT.md` now describe them with links: no training on API inputs or outputs ([commercial terms](https://www.anthropic.com/legal/commercial-terms)), deletion within 30 days with longer retention only for flagged content or legal requirements ([retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)), and inference in any region unless US-only is requested ([data residency](https://platform.claude.com/docs/en/manage-claude/data-residency)). Zero Data Retention is not enabled.
-- **Status (2026-12-03):** **terms checked** for the current provider, Anthropic (see the note above). Groq is no longer used. #59 is still open under its original Groq title; it can be closed or retitled for Anthropic. Turning on Zero Data Retention, or asking for US-only processing, would be account settings, not code.
+- **Status (2026-12-03):** **terms checked** for the current provider, Anthropic (see the note above). Groq is no longer used. #59 is closed because it no longer applies: Pip moved to Anthropic in #81, and Anthropic's terms are covered in `AI-CONSENT.md`. Turning on Zero Data Retention, or asking for US-only processing, would be account settings, not code.
 
 ### 8. Production deploy of encryption not verified (Low)
 
@@ -121,7 +121,7 @@ Severity is judged for this app: a student-facing teaching tool with open signup
 - **Status (2026-12-03):** **fixed.**
   - #52, by #63: the session list skips a row that can't be decrypted instead of failing.
   - #53, by #83: in production, `src/instrumentation.ts` checks both `BETTER_AUTH_SECRET` and `ENCRYPTION_MASTER_KEY` once per server instance. On Vercel that's the first request to each new instance, not deploy time, so a misconfigured deploy still shows as healthy, but every request then answers 500 instead of only a student's save failing (#91).
-  - Follow-ups from the #83 review, deferred until after the demo: trimming `BETTER_AUTH_SECRET` consistently, and an optional build-time check for production deploys on Vercel (#92).
+  - Follow-ups from the #83 review, deferred until after the demo: trimming `BETTER_AUTH_SECRET` consistently, and an optional build-time check for production deploys on Vercel (#92, closed as out of scope for this quarter).
 
 ### 10. `npm audit`: 7 moderate issues in development tools (Low)
 
