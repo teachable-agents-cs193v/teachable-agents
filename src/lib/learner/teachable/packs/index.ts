@@ -1,3 +1,4 @@
+import "server-only";
 import type { TopicPack } from "../types";
 import { biologyPack } from "./biology";
 import { calculusPack } from "./calculus";

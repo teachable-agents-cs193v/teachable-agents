@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Minimal client for any OpenAI-compatible chat completions API
  * (Groq, Gemini's OpenAI endpoint, Ollama, OpenRouter...). Server-only: the

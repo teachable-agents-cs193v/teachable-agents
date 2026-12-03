@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Pip's model calls on Claude, through the official Anthropic SDK. Server-only: the key comes from
  * ANTHROPIC_API_KEY and never reaches the browser.

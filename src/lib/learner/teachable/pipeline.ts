@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * One Pip turn: note-taker call → assessor call → notebook update → reply call.
  *
