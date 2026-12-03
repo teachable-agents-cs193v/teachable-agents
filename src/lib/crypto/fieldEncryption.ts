@@ -75,7 +75,7 @@ const TAG_BYTES = 16;
 const HKDF_SALT = Buffer.from("teachable-agents/field-encryption", "utf8");
 const BASE64URL = /^[A-Za-z0-9_-]*$/;
 
-/** Read on every call, so `next build` needs no key. Production also checks it at startup (#53). */
+/** Read on every call, so `next build` needs no key. In production, src/instrumentation.ts also checks it once per server instance (#53). */
 function masterKey(): Buffer {
   return parseEncryptionKey(process.env.ENCRYPTION_MASTER_KEY);
 }

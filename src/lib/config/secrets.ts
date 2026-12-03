@@ -43,8 +43,9 @@ export function parseEncryptionKey(value: string | undefined): Buffer {
 }
 
 /**
- * In production, throws unless BETTER_AUTH_SECRET and ENCRYPTION_MASTER_KEY are usable, so a
- * misconfigured deploy fails at startup instead of on a student's first login or save (#53).
+ * In production, throws unless BETTER_AUTH_SECRET and ENCRYPTION_MASTER_KEY are usable (#53).
+ * src/instrumentation.ts calls it once per server instance, so on Vercel a misconfigured
+ * deploy answers 500 on every request instead of failing only on a student's first login or save.
  * Development and tests may run without them. Error messages name the variable, never its value.
  */
 export function checkProductionSecrets(env: Record<string, string | undefined> = process.env): void {
