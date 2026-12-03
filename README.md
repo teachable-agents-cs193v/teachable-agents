@@ -66,7 +66,7 @@ Playwright is pinned to the browser already installed in the course container. I
 
 Students sign up with a name, email and password, then log in and out. The teaching pages and the session API require a login. For how to use auth in code, see [docs/AUTH.md](docs/AUTH.md).
 
-**Try it live:** sign up at [YOUR LIVE SITE URL]/signup. Use a test password, not one you use anywhere else.
+**Try it live:** sign up at https://teachable-agents-omega.vercel.app/signup. Use a test password, not one you use anywhere else.
 
 ### Running auth locally
 
@@ -222,6 +222,13 @@ The UI never talks to a model or a database directly. Each concern has one inter
 - [`docs/DEPLOY.md`](docs/DEPLOY.md): deploying to Vercel, environment variables, migrations and smoke tests
 - [`docs/user-testing/`](docs/user-testing/): session notes from user testing (homepage, signup and login, a teaching session, the AI learner)
 - [`docs/design/`](docs/design/README.md): the style tile, the character decisions, and screenshots from each redesign PR
+- [`SECRETS.md`](SECRETS.md): the secrets the app uses, how they're stored, and how each is rotated
+- [`ENCRYPTION.md`](ENCRYPTION.md): what's encrypted at rest, how, and the account-data exception
+- [`COST-CONTROLS.md`](COST-CONTROLS.md): per-user rate limits and AI spend caps
+- [`SECURITY-AUDIT.md`](SECURITY-AUDIT.md): the security audit's findings and where each stands
+- [`AI-EVALS.md`](AI-EVALS.md): how the AI learner is evaluated, and the results
+- [`AI-SAFETY.md`](AI-SAFETY.md): how the AI learner resists prompt injection and leaking the answer key
+- [`AI-CONSENT.md`](AI-CONSENT.md): what students are told about where their messages go
 
 ## What the demo deliberately does not do
 
