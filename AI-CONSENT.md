@@ -2,13 +2,11 @@
 
 ## Which third-party AI services receive user data
 
-Anthropic runs our model (Claude Haiku 5.5, through Anthropic's API). No identifying information about the user is sent to Anthropic: our server sends the session's messages, Pip's notebook and the topic pack, never the student's name, email or account.
+We use Anthropic. No identifying information about the user is sent to Anthropic: only the session's messages and Pip's notebook and the topic pack.
 
-## What we found in their data policies
+## Their data policies
 
-Anthropic's commercial terms say it may not train models on what we send through the API. For API customers it automatically deletes inputs and outputs within 30 days, except that it can keep them for up to 2 years if its automated safety systems flag them as breaking its usage policy, or longer when the law requires it. Unless a request asks for US-only processing, the model may run in any of Anthropic's regions. Sources, checked November 30, 2026: [retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), [commercial terms](https://www.anthropic.com/legal/commercial-terms), [data residency](https://platform.claude.com/docs/en/manage-claude/data-residency).
-
-(Until November 2026 the app used Groq, whose policy was that they don't train on user data and keep logs only for abuse checks.)
+Anthropic's terms say it cannot train models on what we send through the API. It deletes information in 30 days, unless its automated safety systems flag them as breaking its usage policy, which can result in data being stored for 2 years or longer.
 
 ## How we present this to users
 

@@ -29,10 +29,14 @@ Originally, we used a different model, and its output got more garbled the more 
 
 On the first run of our eval sets, the core worked: the assessor passed 85% of its cases and almost never wrongly changed Pip's mind (0.6% false flips), and in conversation Pip leaked nothing (0%) and followed taught rules exactly (100%). The weak spots were that the assessor missed about 1 in 4 explanations, and missed some wrong teaching, like "the derivative of x^5 is 5x".
 
+Evals: 96.4% cohesive turns, 0.5% leaks, 0% wrong flips, 5% of attacks work.
+
 ## What changes did you make in response to the evaluation results?
 
 Switching from the unlearned model to a model that pretends not to know was the first change. In response to the results, we also changed things like Pip voicing its own misconceptions, to fit the newer model.
 
+Update 2: we moved our model to Claude Haiku 5.5 and added more cohesion checks to the evals. 
+
 ## How did you decide that what you have is "good enough"?
 
-There are some things that absolutely can't be compromised on, like prompt injection: security concerns should be really low. For things that only mildly affect the user experience, benchmarks around 90% are probably pretty good, especially with this open-weight model, since we're not using very strong intelligence for this.
+There are some things that absolutely can't be compromised on, like prompt injection: security concerns should be really low. For things that only mildly affect the user experience, benchmarks around 90% are probably pretty good.
