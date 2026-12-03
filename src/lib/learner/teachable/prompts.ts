@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * The prompts that make Pip work. All language judgments live here.
  *
